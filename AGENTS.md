@@ -30,10 +30,27 @@ KrishiHut is a **Farm-to-Home Harvest Pre-Order Platform** for Bangladesh. Verif
 
 ## 3. Architecture
 
-Two-tier app: Next.js frontend calls one Express REST API directly with `fetch()` — no Next.js proxy, no microservices, Redis, Docker, or message queues.
+Two-tier app: Next.js frontend (`web/`) calls one Express REST API (`api/`) directly with `fetch()` — no Next.js proxy, no microservices, Redis, Docker, or message queues.
+
+**Required repository structure — follow exactly. Do not create alternative root folders such as `client/` or `server/`.**
 
 ```
-server/src/
+KrishiHut/
+├── AGENTS.md          # root project instructions (keep at root)
+├── .gitignore         # root (keep at root)
+├── docs/              # docs/01–09 — source of truth
+├── api/               # Express.js + TypeScript backend
+│   └── src/
+│       └── api/       # backend source (modular MVC tree below)
+└── web/               # Next.js App Router + TypeScript frontend
+    ├── public/
+    └── src/
+```
+
+Backend source tree (at `api/src/api/`):
+
+```
+api/src/api/
 ├── config/          # env, DB connection
 ├── middleware/      # verifyToken, rbac, validate, errorHandler
 ├── modules/
@@ -44,7 +61,7 @@ server/src/
 │   ├── orders/      # pre-orders, status workflows, dashboard stats
 │   ├── payments/    # SSLCommerz initiation + callback handling
 │   └── ai/          # POST /api/ai/chat → Gemini
-└── server.ts
+└── server.ts        # app bootstrap
 ```
 
 Each module: **Routes → Controller (parse/respond) → Service (business rules) → Model (Mongoose schema)**.
