@@ -117,11 +117,12 @@
 }
 
 /*
- * Navbar surface: fixed #F6EDEE in both themes.
- * The colour is pinned together with the ink tokens used inside the header
- * (links, dropdown, buttons) so the bar stays readable in dark mode too —
+ * Light brand surface: fixed #F6EDEE in both themes (navbar + footer).
+ * The colour is pinned together with the ink tokens used inside the element
+ * (links, dropdown, buttons) so it stays readable in dark mode too —
  * without this, dark mode would render near-white text on this light tint.
  */
+.brand-surface,
 .navbar-surface {
     --background: #f6edee;
     --foreground: oklch(0.145 0 0);
@@ -130,7 +131,7 @@
     --border: oklch(0.922 0 0);
     --popover: #ffffff;
     --popover-foreground: oklch(0.145 0 0);
-    /* Buttons on an always-light bar keep the light-theme fill. */
+    /* Buttons on an always-light surface keep the light-theme fill. */
     --primary: oklch(0.205 0 0);
     --primary-foreground: oklch(0.985 0 0);
 }

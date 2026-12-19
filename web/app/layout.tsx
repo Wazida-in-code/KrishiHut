@@ -4,6 +4,7 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { AuthProvider } from "@/components/auth-provider"
 import { Navbar } from "@/components/navbar"
+import { Footer } from "@/components/footer"
 import { cn } from "@/lib/utils";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'})
@@ -30,6 +31,7 @@ export default function RootLayout({
             <Navbar />
             {children}
           </AuthProvider>
+          <Footer />
         </ThemeProvider>
       </body>
     </html>

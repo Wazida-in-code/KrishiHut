@@ -8,21 +8,9 @@ import { LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 
 import { useAuth } from "@/components/auth-provider";
 import { buttonVariants } from "@/components/ui/button";
+import { NAV_LINKS } from "@/lib/nav-links";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/lib/auth-api";
-
-/**
- * FR-048 (docs/02): the AI Assistant link is shown only once the page exists.
- * Flip this to true after creating the AI page.
- */
-const AI_PAGE_EXISTS = false;
-
-const NAV_LINKS = [
-  { label: "Home", href: "/" },
-  { label: "Harvest Batches", href: "/batches" },
-  ...(AI_PAGE_EXISTS ? [{ label: "AI Assistant", href: "/ai" }] : []),
-  { label: "About", href: "/about" },
-];
 
 /** Dashboard route per role (route groups per role — docs/04 §3). */
 const DASHBOARD_ROUTES: Record<Role, string> = {
