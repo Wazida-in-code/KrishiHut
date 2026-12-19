@@ -116,6 +116,25 @@
     --sidebar-ring: oklch(0.556 0 0);
 }
 
+/*
+ * Navbar surface: fixed #F6EDEE in both themes.
+ * The colour is pinned together with the ink tokens used inside the header
+ * (links, dropdown, buttons) so the bar stays readable in dark mode too —
+ * without this, dark mode would render near-white text on this light tint.
+ */
+.navbar-surface {
+    --background: #f6edee;
+    --foreground: oklch(0.145 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --border: oklch(0.922 0 0);
+    --popover: #ffffff;
+    --popover-foreground: oklch(0.145 0 0);
+    /* Buttons on an always-light bar keep the light-theme fill. */
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
