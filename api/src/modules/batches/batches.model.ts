@@ -1,17 +1,18 @@
 import { ObjectId } from 'mongodb';
+import { db } from '../../config/db.ts';
 
 export type BatchStatus = 'open' | 'dispatched' | 'delivered' | 'cancelled';
 
 export interface IBatch {
-  _id?: string;
-  cropId: string;
+  _id: ObjectId;
+  cropId: ObjectId;
   cropName: string;
   category: string;
   title: string;
   description?: string;
   image?: string;
   district: string;
-  harvestDate: string;
+  harvestDate: Date;
   totalKg: number;
   availableKg: number;
   pricePerKg: number;
@@ -21,5 +22,8 @@ export interface IBatch {
   operatorName: string;
   operatorEmail: string;
   farmName: string;
-  createdAt: string;
+  createdAt: Date;
 }
+
+
+export const batchCollection = db.collection<IBatch>('batches');

@@ -2,14 +2,14 @@ import { ObjectId } from 'mongodb';
 import { db } from '../../config/db.ts';
 
 export interface ICrop {
-  _id: string;
+  _id: ObjectId;
   name: string;
   category: string;
   image?: string;
   season?: string;
   description?: string;
   isActive: boolean;
-  createdAt: string;
+  createdAt: Date;
 }
 
 
