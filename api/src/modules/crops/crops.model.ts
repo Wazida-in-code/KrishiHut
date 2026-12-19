@@ -1,4 +1,5 @@
 import { ObjectId } from 'mongodb';
+import { db } from '../../config/db.ts';
 
 export interface ICrop {
   _id: string;
@@ -10,3 +11,6 @@ export interface ICrop {
   isActive: boolean;
   createdAt: string;
 }
+
+
+export const cropsCollection = db.collection<ICrop>('crops')
