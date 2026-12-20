@@ -1,0 +1,271 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 620" width="640" height="620">
+  <defs>
+    <linearGradient id="gSkin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#DCA87A"/><stop offset="1" stop-color="#BE8150"/>
+    </linearGradient>
+    <linearGradient id="gShirt" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#DCEEF9"/><stop offset="1" stop-color="#8FBBDA"/>
+    </linearGradient>
+    <linearGradient id="gStraw" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#EBD08E"/><stop offset="1" stop-color="#C9A157"/>
+    </linearGradient>
+    <linearGradient id="gBasket" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#D9AF7C"/><stop offset="1" stop-color="#AC7F48"/>
+    </linearGradient>
+    <linearGradient id="gLungi" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3E6484"/><stop offset="1" stop-color="#2A4461"/>
+    </linearGradient>
+    <linearGradient id="gTree" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#6ECD9B"/><stop offset="0.55" stop-color="#45A871"/><stop offset="1" stop-color="#2A8153"/>
+    </linearGradient>
+    <linearGradient id="gWarm" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF4E2" stop-opacity="0"/>
+      <stop offset="1" stop-color="#FFE7C4" stop-opacity=".8"/>
+    </linearGradient>
+    <radialGradient id="gSun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFF2D6" stop-opacity=".95"/>
+      <stop offset="1" stop-color="#FFF2D6" stop-opacity="0"/>
+    </radialGradient>
+
+    <clipPath id="clipGround">
+      <path d="M-10 348 C 70 326 150 340 240 334 C 330 328 410 348 500 340 C 570 334 612 342 650 338
+               L650 566 C 650 606 620 624 584 620 C 460 614 320 626 196 618 C 120 613 52 616 18 602
+               C 4 596 -10 586 -10 570 Z"/>
+    </clipPath>
+    <clipPath id="clipLungi">
+      <path d="M290 436 L378 436 L392 552 C 368 564 300 564 276 552 Z"/>
+    </clipPath>
+    <clipPath id="clipGamcha">
+      <path d="M236 354 C 248 328 266 308 288 298 C 294 340 298 380 300 420 L266 418 C 260 392 250 374 236 354 Z"/>
+    </clipPath>
+    <clipPath id="clipBasket">
+      <path d="M276 412 L392 412 L376 470 C 356 484 312 484 292 470 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- ===== birds ===== -->
+  <g fill="none" stroke="#171717" stroke-opacity=".3" stroke-width="3" stroke-linecap="round">
+    <path d="M116 138 q10 -9 19 0 q9 -9 19 0"/>
+    <path d="M174 106 q8 -7 15 0 q7 -7 15 0"/>
+    <path d="M476 98 q9 -8 17 0 q8 -8 17 0"/>
+  </g>
+
+  <!-- ===== warm horizon glow ===== -->
+  <rect x="-10" y="0" width="660" height="372" fill="url(#gWarm)"/>
+  <ellipse cx="150" cy="286" rx="210" ry="130" fill="url(#gSun)"/>
+
+  <!-- ===== distant hills ===== -->
+  <path d="M-10 300 C 70 254 160 266 246 286 C 332 306 396 270 480 266 C 556 262 612 286 650 278 L650 400 L-10 400 Z" fill="#B8E7CE"/>
+  <path d="M-10 336 C 90 300 182 320 282 314 C 382 308 462 290 552 302 C 602 308 628 318 650 314 L650 420 L-10 420 Z" fill="#9BDBB7"/>
+
+  <!-- ===== ground + paddy bands ===== -->
+  <path d="M-10 348 C 70 326 150 340 240 334 C 330 328 410 348 500 340 C 570 334 612 342 650 338
+           L650 566 C 650 606 620 624 584 620 C 460 614 320 626 196 618 C 120 613 52 616 18 602
+           C 4 596 -10 586 -10 570 Z" fill="#95D6B1"/>
+  <g clip-path="url(#clipGround)">
+    <path d="M-10 436 C 90 418 190 444 300 434 C 410 424 520 446 650 432 L650 640 L-10 640 Z" fill="#5FBA89"/>
+    <path d="M-10 514 C 110 498 210 524 330 514 C 450 504 550 526 650 512 L650 640 L-10 640 Z" fill="#3DA26E"/>
+    <path d="M-10 578 C 130 564 240 588 360 578 C 480 568 570 588 650 576 L650 640 L-10 640 Z" fill="#2E8B57"/>
+    <g stroke="#1F7A4C" stroke-opacity=".26" stroke-width="3" fill="none" stroke-linecap="round">
+      <path d="M-10 470 C 110 454 230 478 350 468 C 470 458 560 478 650 466"/>
+      <path d="M-10 546 C 120 530 240 554 370 544 C 490 534 570 554 650 542"/>
+      <path d="M-10 600 C 130 588 250 610 380 600 C 500 590 580 608 650 598"/>
+    </g>
+    <g stroke="#1B6E45" stroke-opacity=".45" stroke-width="3" stroke-linecap="round" fill="none">
+      <path d="M56 452 v-14 M72 456 v-14 M88 452 v-14"/>
+      <path d="M466 448 v-14 M482 452 v-14 M498 448 v-14"/>
+      <path d="M232 604 v-15 M248 608 v-15 M264 604 v-15"/>
+      <path d="M420 600 v-15 M436 604 v-15 M452 600 v-15"/>
+    </g>
+  </g>
+
+  <!-- ===== village house ===== -->
+  <g>
+    <path d="M38 296 L96 252 L154 296 Z" fill="#C2955F"/>
+    <path d="M38 296 L154 296 L147 306 L45 306 Z" fill="#A87D4C"/>
+    <path d="M54 306 L138 306 L138 344 L54 344 Z" fill="#F0DCB6"/>
+    <path d="M118 306 L138 306 L138 344 L118 344 Z" fill="#E1C89E"/>
+    <path d="M84 344 L84 318 Q96 310 108 318 L108 344 Z" fill="#8A5F3C"/>
+    <rect x="124" y="314" width="10" height="10" fill="#8A5F3C"/>
+  </g>
+
+  <!-- ===== banana plant ===== -->
+  <g>
+    <path d="M182 346 C 182 326 184 314 188 306" stroke="#3E8F60" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <path d="M188 306 C 174 298 160 297 150 303 C 161 310 177 311 188 306 Z" fill="#45A871"/>
+    <path d="M188 306 C 203 297 218 297 227 303 C 216 310 200 311 188 306 Z" fill="#5FC489"/>
+    <path d="M188 303 C 181 291 183 279 190 272 C 195 281 195 294 188 303 Z" fill="#2E8B57"/>
+    <path d="M188 306 C 197 314 206 320 214 322 C 207 314 198 308 188 306 Z" fill="#3FA470"/>
+  </g>
+
+  <!-- ===== big tree (right) ===== -->
+  <g transform="translate(-8 0)">
+    <path d="M534 358 C 540 326 542 306 544 288 L572 288 C 574 306 576 326 582 358 Z" fill="#8B6242"/>
+    <path d="M546 322 C 548 308 551 300 556 290 L560 290 C 554 302 550 314 548 326 Z" fill="#744E33" opacity=".5"/>
+    <g transform="translate(0 -22)">
+      <path d="M552 176 C 569.4 175.2 595 166.8 606.1 175.6 C 617.2 184.3 613.2 211.3 618.6 228.4 C 624 245.5 642.2 264.3 638.5 278.1 C 634.9 292 611.1 301.5 596.7 311.5 C 582.2 321.5 566.1 339.1 552 338 C 537.9 336.9 526.6 314.9 512 305 C 497.4 295.1 470.2 291.6 464.5 278.4 C 458.8 265.2 471.7 242.2 477.8 225.9 C 484 209.6 489.1 188.7 501.5 180.4 C 513.8 172.1 534.6 176.8 552 176 Z" fill="url(#gTree)"/>
+      <path d="M516 274 C 523.7 273.6 536 271.6 540 276 C 544 280.3 540.2 292.2 540 300 C 539.8 307.8 542.6 318.1 538.6 322.6 C 534.6 327.1 523.7 326.9 516 327 C 508.3 327.1 496.8 327.8 492.7 323.3 C 488.5 318.8 490.8 307.5 491 300 C 491.2 292.5 489.9 282.4 494.1 278.1 C 498.2 273.7 508.3 274.4 516 274 Z" fill="#2A8153" opacity=".2"/>
+      <path d="M596 264 C 603.1 263.8 614.3 262.1 617.9 266.1 C 621.6 270.1 618.1 280.8 618 288 C 617.9 295.2 620.9 305 617.2 309.2 C 613.5 313.4 603.1 313 596 313 C 588.9 313 578.6 313.4 574.8 309.2 C 571 305 572.9 295 573 288 C 573.1 281 571.7 271.5 575.5 267.5 C 579.3 263.5 588.9 264.2 596 264 Z" fill="#2A8153" opacity=".17"/>
+      <ellipse cx="522" cy="214" rx="30" ry="19" fill="#A8EBC6" opacity=".3" transform="rotate(-24 522 214)"/>
+    </g>
+    <ellipse cx="464" cy="336" rx="27" ry="18" fill="#3FA470"/>
+    <ellipse cx="446" cy="342" rx="17" ry="12" fill="#2E8B57"/>
+  </g>
+
+  <!-- ===================== FARMER ===================== -->
+  <g transform="translate(-26 0)">
+    <!-- ground shadow -->
+    <ellipse cx="334" cy="576" rx="82" ry="15" fill="#17613C" opacity=".38"/>
+
+    <!-- lower legs + bare feet -->
+    <path d="M300 530 L322 530 L324 570 L296 570 Z" fill="url(#gSkin)"/>
+    <path d="M346 530 L368 530 L372 570 L344 570 Z" fill="url(#gSkin)"/>
+    <ellipse cx="307" cy="575" rx="20" ry="9" fill="#AF7449"/>
+    <ellipse cx="361" cy="575" rx="20" ry="9" fill="#AF7449"/>
+    <path d="M289 573 q18 8 36 0" stroke="#9C653D" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"/>
+    <path d="M343 573 q18 8 36 0" stroke="#9C653D" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".7"/>
+
+    <!-- lungi -->
+    <path d="M290 436 L378 436 L392 552 C 368 564 300 564 276 552 Z" fill="url(#gLungi)"/>
+    <g clip-path="url(#clipLungi)" stroke="#82A9C7" stroke-width="3" opacity=".85">
+      <path d="M312 430 V570"/><path d="M336 430 V570"/><path d="M360 430 V570"/>
+      <path d="M268 462 H402"/><path d="M268 492 H402"/><path d="M268 522 H402"/><path d="M268 552 H402"/>
+    </g>
+    <g clip-path="url(#clipLungi)" stroke="#D6E7F3" stroke-width="1.4" opacity=".7">
+      <path d="M324 430 V570"/><path d="M348 430 V570"/>
+      <path d="M268 477 H402"/><path d="M268 507 H402"/><path d="M268 537 H402"/>
+    </g>
+    <path d="M290 436 L378 436 L380 448 C 352 458 316 458 288 448 Z" fill="#22384F" opacity=".35"/>
+
+    <!-- neck -->
+    <path d="M314 282 L356 282 L356 332 L314 332 Z" fill="#B0754A"/>
+    <path d="M314 282 L356 282 L356 302 C 346 310 324 310 314 302 Z" fill="#9C653D" opacity=".55"/>
+
+    <!-- shirt -->
+    <path d="M256 350 C 258 324 274 308 296 302 C 310 318 322 326 334 326
+             C 346 326 358 318 372 302 C 394 308 410 324 412 350
+             L410 406 L394 406 L394 448 C 366 458 302 458 274 448
+             L274 406 L258 406 Z" fill="url(#gShirt)"/>
+    <path d="M394 406 L394 448 C 366 458 302 458 274 448 L274 430 C 304 442 364 442 394 430 Z" fill="#7AA8C8" opacity=".55"/>
+    <path d="M306 304 C 316 320 324 328 334 330 C 344 328 352 320 362 304 C 354 316 344 322 334 322 C 324 322 314 316 306 304 Z" fill="#7AA8C8" opacity=".65"/>
+
+    <!-- sleeves -->
+    <path d="M266 328 L234 348 C 224 366 226 386 240 394 C 256 388 270 376 280 364 Z" fill="url(#gShirt)"/>
+    <path d="M402 328 L434 348 C 444 366 442 386 428 394 C 412 388 398 376 388 364 Z" fill="url(#gShirt)"/>
+
+    <!-- cast shadow of the gamcha on the shirt -->
+    <path d="M288 300 C 294 342 298 382 300 420 L312 418 C 310 380 306 340 300 300 Z" fill="#4E7A99" opacity=".28"/>
+
+    <!-- gamcha draped over the left shoulder -->
+    <g clip-path="url(#clipGamcha)">
+      <rect x="230" y="294" width="80" height="136" fill="#C9423A"/>
+      <g transform="rotate(-11 266 360)" stroke="#FFF3EE" stroke-width="3.4">
+        <path d="M232 270 V450"/><path d="M243 270 V450"/><path d="M254 270 V450"/>
+        <path d="M265 270 V450"/><path d="M276 270 V450"/><path d="M287 270 V450"/>
+        <path d="M298 270 V450"/><path d="M309 270 V450"/>
+        <path d="M196 290 H344"/><path d="M196 301 H344"/><path d="M196 312 H344"/>
+        <path d="M196 323 H344"/><path d="M196 334 H344"/><path d="M196 345 H344"/>
+        <path d="M196 356 H344"/><path d="M196 367 H344"/><path d="M196 378 H344"/>
+        <path d="M196 389 H344"/><path d="M196 400 H344"/><path d="M196 411 H344"/>
+        <path d="M196 422 H344"/><path d="M196 433 H344"/><path d="M196 444 H344"/>
+      </g>
+      <!-- fold where the cloth rolls over the shoulder -->
+      <path d="M236 354 C 248 328 266 308 288 298 L292 312 C 272 322 256 340 244 362 Z" fill="#E8756B" opacity=".5"/>
+      <path d="M244 362 C 256 340 272 322 292 312 L294 318 C 274 328 258 346 247 366 Z" fill="#8E2620" opacity=".45"/>
+      <path d="M288 300 C 294 342 298 382 300 420 L294 420 C 292 382 288 342 282 302 Z" fill="#8E2620" opacity=".4"/>
+    </g>
+
+    <!-- hair (peeks below the hat) -->
+    <path d="M296 220 C 288 232 284 246 286 260 C 280 250 281 232 290 217 Z" fill="#33200F"/>
+    <path d="M372 220 C 380 232 384 246 382 260 C 388 250 387 232 378 217 Z" fill="#33200F"/>
+
+    <!-- head -->
+    <ellipse cx="294" cy="254" rx="7" ry="11" fill="#B0754A"/>
+    <ellipse cx="374" cy="254" rx="7" ry="11" fill="#B0754A"/>
+    <ellipse cx="334" cy="246" rx="43" ry="47" fill="url(#gSkin)"/>
+    <!-- brim shadow -->
+    <path d="M298 222 Q334 242 370 222 Q334 233 298 222 Z" fill="#9C653D" opacity=".4"/>
+    <!-- eyes -->
+    <ellipse cx="317" cy="246" rx="4.8" ry="5.8" fill="#2B1A11"/>
+    <ellipse cx="351" cy="246" rx="4.8" ry="5.8" fill="#2B1A11"/>
+    <g stroke="#2B1A11" stroke-width="3.2" stroke-linecap="round" fill="none">
+      <path d="M309 233 q8 -5 16 -1"/>
+      <path d="M343 232 q8 -4 16 1"/>
+    </g>
+    <!-- nose -->
+    <path d="M337 256 C 341 262 339 268 333 268" stroke="#A96E42" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <!-- moustache -->
+    <path d="M317 272 C 325 267 343 267 351 272 C 345 280 323 280 317 272 Z" fill="#2B1A11"/>
+    <!-- smile -->
+    <path d="M321 282 Q 334 293 347 282" stroke="#2B1A11" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+
+    <!-- straw hat -->
+    <path d="M334 154 L256 210 Q334 232 412 210 Z" fill="url(#gStraw)"/>
+    <path d="M334 154 L256 210 Q296 223 334 225 Z" fill="#F4E2B4" opacity=".5"/>
+    <path d="M270 203 Q334 222 398 203" stroke="#B98F4C" stroke-width="4.5" fill="none" opacity=".85" stroke-linecap="round"/>
+    <path d="M334 154 L334 224" stroke="#C9A157" stroke-width="1.5" opacity=".35"/>
+
+    <!-- arms -->
+    <g stroke="url(#gSkin)" stroke-width="21" stroke-linecap="round" fill="none">
+      <path d="M250 372 C 238 396 250 416 274 413"/>
+      <path d="M418 372 C 430 396 418 416 394 413"/>
+    </g>
+
+    <!-- basket -->
+    <path d="M276 412 L392 412 L376 470 C 356 484 312 484 292 470 Z" fill="url(#gBasket)"/>
+    <g clip-path="url(#clipBasket)" stroke="#96693C" stroke-width="2.6" opacity=".55" fill="none">
+      <path d="M276 430 H392"/><path d="M276 450 H392"/><path d="M276 468 H392"/>
+      <path d="M300 410 V486"/><path d="M324 410 V486"/><path d="M348 410 V486"/><path d="M372 410 V486"/>
+    </g>
+    <path d="M276 412 L292 470 C 312 484 356 484 376 470 L378 460 C 358 474 314 474 294 460 Z" fill="#96693C" opacity=".3"/>
+    <ellipse cx="334" cy="412" rx="58" ry="13" fill="#8A6238"/>
+    <!-- produce -->
+    <g>
+      <ellipse cx="314" cy="394" rx="27" ry="25" fill="#7ED9A0"/>
+      <path d="M293 388 C 302 375 327 373 336 385 C 325 381 304 383 293 388 Z" fill="#AEEFC9"/>
+      <path d="M314 372 v-9 M305 375 l-5 -8 M323 375 l5 -8" stroke="#3FA470" stroke-width="3" stroke-linecap="round" fill="none"/>
+      <circle cx="360" cy="396" r="17" fill="#D94F45"/>
+      <path d="M360 383 l5 -7 l4 7 Z" fill="#45A871"/>
+      <ellipse cx="384" cy="400" rx="11" ry="17" fill="#6B4A8E" transform="rotate(20 384 400)"/>
+      <path d="M288 394 C 277 379 281 366 294 362 C 298 373 296 386 288 394 Z" fill="#45A871"/>
+      <path d="M338 386 C 340 369 353 361 366 363 C 357 372 348 380 338 386 Z" fill="#2E8B57"/>
+      <path d="M272 402 C 259 394 257 379 266 371 C 274 379 279 392 272 402 Z" fill="#5FC489"/>
+      <path d="M348 384 C 356 372 372 368 384 374 C 372 376 358 380 348 384 Z" fill="#57C084"/>
+    </g>
+    <path d="M276 412 Q334 428 392 412" stroke="#E2BB8A" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <!-- hands -->
+    <circle cx="277" cy="411" r="12" fill="url(#gSkin)"/>
+    <circle cx="391" cy="411" r="12" fill="url(#gSkin)"/>
+  </g>
+
+  <!-- ===== foreground crops (left) ===== -->
+  <g>
+    <ellipse cx="82" cy="574" rx="31" ry="16" fill="#2E8B57" transform="rotate(-27 82 574)"/>
+    <ellipse cx="154" cy="568" rx="31" ry="16" fill="#3FA470" transform="rotate(25 154 568)"/>
+    <path d="M118 604 C 112 578 116 556 124 540" stroke="#1F7A4C" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <ellipse cx="96" cy="552" rx="27" ry="14" fill="#45A871" transform="rotate(-19 96 552)"/>
+    <ellipse cx="146" cy="544" rx="27" ry="14" fill="#5FC489" transform="rotate(21 146 544)"/>
+    <ellipse cx="122" cy="534" rx="22" ry="13" fill="#2E8B57"/>
+    <circle cx="152" cy="590" r="15" fill="#D94F45"/>
+    <path d="M152 577 l4 -6 l4 6 Z" fill="#45A871"/>
+    <circle cx="116" cy="600" r="12" fill="#E4685C"/>
+    <circle cx="178" cy="576" r="11" fill="#E4685C"/>
+    <ellipse cx="60" cy="598" rx="18" ry="11" fill="#2E8B57" transform="rotate(12 60 598)"/>
+  </g>
+
+  <!-- ===== foreground crops (right) ===== -->
+  <g>
+    <ellipse cx="514" cy="570" rx="29" ry="15" fill="#2E8B57" transform="rotate(-25 514 570)"/>
+    <ellipse cx="576" cy="562" rx="29" ry="15" fill="#3FA470" transform="rotate(23 576 562)"/>
+    <path d="M544 600 C 538 576 542 556 550 542" stroke="#1F7A4C" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <ellipse cx="526" cy="550" rx="25" ry="13" fill="#45A871" transform="rotate(-18 526 550)"/>
+    <ellipse cx="570" cy="542" rx="25" ry="13" fill="#5FC489" transform="rotate(20 570 542)"/>
+    <ellipse cx="546" cy="534" rx="21" ry="12" fill="#2E8B57"/>
+    <ellipse cx="592" cy="582" rx="14" ry="21" fill="#6B4A8E" transform="rotate(-18 592 582)"/>
+    <path d="M592 563 q2 -8 8 -11" stroke="#45A871" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <circle cx="566" cy="592" r="13" fill="#D94F45"/>
+    <path d="M566 580 l4 -6 l4 6 Z" fill="#45A871"/>
+    <circle cx="508" cy="594" r="11" fill="#E4685C"/>
+    <ellipse cx="612" cy="600" rx="17" ry="10" fill="#2E8B57" transform="rotate(-12 612 600)"/>
+  </g>
+</svg>
