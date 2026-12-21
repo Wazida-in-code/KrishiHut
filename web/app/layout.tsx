@@ -4,8 +4,6 @@ import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
 import { ToastProvider } from "@/components/toast"
 import { AuthProvider } from "@/components/auth-provider"
-import { Navbar } from "@/components/navbar"
-import { Footer } from "@/components/footer"
 import { cn } from "@/lib/utils";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'})
@@ -30,10 +28,10 @@ export default function RootLayout({
         <ThemeProvider>
           <ToastProvider>
             <AuthProvider>
-              <Navbar />
+              {/* Navbar and Footer live in app/(site)/layout.tsx so the
+                  dashboard renders without them. */}
               {children}
             </AuthProvider>
-            <Footer />
           </ToastProvider>
         </ThemeProvider>
       </body>

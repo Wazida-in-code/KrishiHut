@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, type ReactNode } from "react"
 import { LoaderCircle } from "lucide-react"
@@ -91,6 +92,25 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       {/* Sidebar — the links come from lib/dashboard-links.ts, so adding an
           entry there is all it takes to add a page to this nav. */}
       <aside className="md:w-56 md:shrink-0">
+        {/* The public navbar is not rendered on dashboard pages, so the brand
+            doubles as the way back to the site. */}
+        <Link
+          href="/"
+          aria-label="Back to the KrishiHut home page"
+          className="mb-4 inline-flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+        >
+          <Image
+            src="/logo.png"
+            alt=""
+            width={28}
+            height={28}
+            className="size-7 rounded-md object-cover"
+          />
+          <span className="font-bold tracking-tight text-[#2E8B57]">
+            KrishiHut
+          </span>
+        </Link>
+
         <nav aria-label="Dashboard">
           <ul className="flex gap-1 overflow-x-auto pb-1 md:flex-col md:gap-1 md:overflow-visible md:pb-0">
             {DASHBOARD_NAV[user.role].map((link) => {
