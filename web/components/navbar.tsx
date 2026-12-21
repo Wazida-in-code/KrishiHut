@@ -9,15 +9,9 @@ import { LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
 import { buttonVariants } from "@/components/ui/button";
 import { NAV_LINKS, type NavLink } from "@/lib/nav-links";
+import { DASHBOARD_ROUTES } from "@/lib/dashboard-links";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/lib/auth-api";
-
-/** Dashboard route per role (route groups per role — docs/04 §3). */
-export const DASHBOARD_ROUTES: Record<Role, string> = {
-  user: "/dashboard/user",
-  operator: "/dashboard/operator",
-  admin: "/dashboard/admin",
-};
 
 /** Badge text shown in the profile dropdown. */
 const ROLE_BADGES: Record<Role, string> = {

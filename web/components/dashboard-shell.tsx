@@ -1,101 +1,48 @@
 "use client"
 
-import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
-import { useEffect } from "react"
-import { LoaderCircle, LogOut } from "lucide-react"
+import { useRouter } from "next/navigation"
+import { LogOut } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
-import { DASHBOARD_ROUTES } from "@/components/navbar"
 import { buttonVariants } from "@/components/ui/button"
+import { ROLE_LABELS } from "@/lib/dashboard-links"
 import type { Role } from "@/lib/auth-api"
 import { cn } from "@/lib/utils"
 
-/** Short label per role, used in the headings and the access-denied message. */
-const ROLE_LABELS: Record<Role, string> = {
-  user: "Buyer",
-  operator: "Operator",
-  admin: "Admin",
-}
-
 /**
- * Shared frame for `/dashboard/user`, `/dashboard/operator` and
- * `/dashboard/admin` (docs/04 §3 — one dashboard per role).
+ * Page frame for a dashboard page: role label, title, description, Sign out,
+ * plus a placeholder body until the real content is built.
  *
- * It only handles presentation and navigation. Hiding the UI is cosmetic;
- * the API stays the real boundary (AGENTS.md §4).
+ * The session check and the role check live one level up, in
+ * `app/dashboard/layout.tsx` — this component only renders what the page
+ * shows once it is confirmed to be allowed in.
  */
 export function DashboardShell({
   role,
   title,
   description,
 }: {
-  role: Role
-  title: string
-  description: string
+  role: Role;
+  title: string;
+  description: string;
 }) {
-  const router = useRouter()
-  const pathname = usePathname()
-  const { status, user, logout } = useAuth()
-
-  // Guests are sent to the sign-in page and brought back here afterwards.
-  useEffect(() => {
-    if (status === "guest") {
-      router.replace(`/login?next=${encodeURIComponent(pathname)}`)
-    }
-  }, [status, pathname, router])
+  const router = useRouter();
+  const { user, logout } = useAuth();
 
   async function handleSignOut() {
-    await logout()
-    router.replace("/")
+    await logout();
+    router.replace("/");
   }
 
-  if (status === "loading") {
-    return (
-      <section className="mx-auto w-full max-w-6xl px-4 py-16">
-        <p className="flex items-center gap-2 text-sm text-[#171717]/65">
-          <LoaderCircle aria-hidden className="size-4 animate-spin" />
-          Checking your session…
-        </p>
-      </section>
-    )
-  }
-
-  // Still a guest — the effect above is already navigating away.
-  if (status === "guest" || !user) return null
-
-  // Signed in, but this dashboard belongs to another role.
-  if (user.role !== role) {
-    return (
-      <section className="mx-auto w-full max-w-6xl px-4 py-16">
-        <div className="max-w-lg rounded-3xl border border-[#E4DAD9] bg-white p-6 shadow-[0_24px_60px_-32px_rgba(23,23,23,0.35)] sm:p-8">
-          <h1 className="text-2xl font-bold tracking-tight text-[#171717]">
-            You don&apos;t have access to this page
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[#171717]/65">
-            This is the {ROLE_LABELS[role]} dashboard. Your account is signed
-            in as <span className="font-semibold">{ROLE_LABELS[user.role]}</span>.
-          </p>
-          <Link
-            href={DASHBOARD_ROUTES[user.role]}
-            className={cn(
-              buttonVariants({ size: "lg" }),
-              "mt-5 gap-2 bg-[#2C8351] text-white hover:bg-[#256F46]"
-            )}
-          >
-            Go to my dashboard
-          </Link>
-        </div>
-      </section>
-    )
-  }
+  // The layout has already verified the session and the role.
+  if (!user) return null;
 
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-10">
+    <div>
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-semibold tracking-wide text-[#2E8B57] uppercase">
-            {ROLE_LABELS[user.role]} dashboard
+            {ROLE_LABELS[role]} dashboard
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#171717] sm:text-3xl">
             {title}
@@ -128,6 +75,6 @@ export function DashboardShell({
           analytics will be rendered here.
         </p>
       </div>
-    </section>
-  )
+    </div>
+  );
 }

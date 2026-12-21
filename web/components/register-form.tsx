@@ -15,10 +15,10 @@ import {
 } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
-import { DASHBOARD_ROUTES } from "@/components/navbar"
 import { useToast } from "@/components/toast"
 import { buttonVariants } from "@/components/ui/button"
 import { register, type RegisterInput } from "@/lib/auth-api"
+import { DASHBOARD_ROUTES } from "@/lib/dashboard-links"
 import { DISTRICTS } from "@/lib/districts"
 import { cn } from "@/lib/utils"
 
