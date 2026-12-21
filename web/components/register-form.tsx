@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   ArrowRight,
   Check,
@@ -13,6 +14,8 @@ import {
   Sprout,
 } from "lucide-react"
 
+import { useAuth } from "@/components/auth-provider"
+import { DASHBOARD_ROUTES } from "@/components/navbar"
 import { useToast } from "@/components/toast"
 import { buttonVariants } from "@/components/ui/button"
 import { register, type RegisterInput } from "@/lib/auth-api"
@@ -107,7 +110,9 @@ function Field({
 }
 
 export function RegisterForm() {
+  const router = useRouter()
   const { success, error: showError } = useToast()
+  const { refresh } = useAuth()
 
   const [values, setValues] = useState(EMPTY_VALUES)
   const [role, setRole] = useState<Role>("user")
@@ -213,24 +218,27 @@ export function RegisterForm() {
 
       if (result.ok) {
         success(result.message)
-        setValues(EMPTY_VALUES)
-        setRole("user")
-        setErrors({})
-        setShowPassword(false)
-      } else {
-        showError(result.message)
 
-        const fieldErrors: Partial<Record<FieldKey, string>> = {}
-        for (const item of result.errors) {
-          if (
-            item.field in EMPTY_VALUES &&
-            !fieldErrors[item.field as FieldKey]
-          ) {
-            fieldErrors[item.field as FieldKey] = item.message
-          }
-        }
-        setErrors(fieldErrors)
+        // Sign-up also signs the user in, so refresh the session first —
+        // otherwise the dashboard would still see the old "guest" state and
+        // bounce straight back to /login. Then go to their own dashboard.
+        const user = await refresh()
+        router.replace(DASHBOARD_ROUTES[user?.role ?? role])
+        return
       }
+
+      showError(result.message)
+
+      const fieldErrors: Partial<Record<FieldKey, string>> = {}
+      for (const item of result.errors) {
+        if (
+          item.field in EMPTY_VALUES &&
+          !fieldErrors[item.field as FieldKey]
+        ) {
+          fieldErrors[item.field as FieldKey] = item.message
+        }
+      }
+      setErrors(fieldErrors)
     } finally {
       setSubmitting(false)
     }

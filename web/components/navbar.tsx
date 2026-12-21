@@ -8,7 +8,7 @@ import { LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 
 import { useAuth } from "@/components/auth-provider";
 import { buttonVariants } from "@/components/ui/button";
-import { NAV_LINKS } from "@/lib/nav-links";
+import { NAV_LINKS, type NavLink } from "@/lib/nav-links";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/lib/auth-api";
 
@@ -124,9 +124,18 @@ export function Navbar() {
     setMenuOpen(false);
   }
 
+  // Public links, plus Dashboard once signed in. Building one list keeps the
+  // desktop bar and the mobile menu in sync without duplicating the markup.
+  const navItems: NavLink[] = [
+    ...NAV_LINKS,
+    ...(status === "authenticated" && user
+      ? [{ label: "Dashboard", href: DASHBOARD_ROUTES[user.role] }]
+      : []),
+  ];
+
   const links = (
     <ul className="flex flex-col gap-1 md:flex-row md:items-center md:gap-1">
-      {NAV_LINKS.map((link) => (
+      {navItems.map((link) => (
         <li key={link.href}>
           <Link
             href={link.href}
