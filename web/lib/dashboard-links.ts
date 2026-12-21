@@ -7,11 +7,19 @@
  * a route can never be defined in two different places.
  */
 
+import { LayoutDashboard, Package, Receipt, Sprout, Users } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+
 import type { Role } from "@/lib/auth-api";
 
 export interface DashboardLink {
   label: string;
   href: string;
+  /**
+   * Rendered on its own when the sidebar is collapsed to its icon rail;
+   * the label sits beside it when the sidebar is expanded.
+   */
+  icon: LucideIcon;
 }
 
 /** Where each role lands after signing in (docs/04 §3 — one dashboard per role). */
@@ -30,14 +38,18 @@ export const DASHBOARD_ROUTES: Record<Role, string> = {
  */
 export const DASHBOARD_NAV: Record<Role, DashboardLink[]> = {
   admin: [
-    { label: "Admin Dashboard", href: DASHBOARD_ROUTES.admin },
-    { label: "Crops", href: "/dashboard/admin/crops" },
-    { label: "Users", href: "/dashboard/admin/users" },
-    { label: "Batches", href: "/dashboard/admin/batches" },
-    { label: "Transactions", href: "/dashboard/admin/transactions" },
+    { label: "Admin Dashboard", href: DASHBOARD_ROUTES.admin, icon: LayoutDashboard },
+    { label: "Crops", href: "/dashboard/admin/crops", icon: Sprout },
+    { label: "Users", href: "/dashboard/admin/users", icon: Users },
+    { label: "Batches", href: "/dashboard/admin/batches", icon: Package },
+    { label: "Transactions", href: "/dashboard/admin/transactions", icon: Receipt },
   ],
-  operator: [{ label: "Operator Dashboard", href: DASHBOARD_ROUTES.operator }],
-  user: [{ label: "Buyer Dashboard", href: DASHBOARD_ROUTES.user }],
+  operator: [
+    { label: "Operator Dashboard", href: DASHBOARD_ROUTES.operator, icon: LayoutDashboard },
+  ],
+  user: [
+    { label: "Buyer Dashboard", href: DASHBOARD_ROUTES.user, icon: LayoutDashboard },
+  ],
 };
 
 /** Short label per role, used in headings and the access-denied message. */

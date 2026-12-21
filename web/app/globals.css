@@ -136,6 +136,32 @@
     --primary-foreground: oklch(0.985 0 0);
 }
 
+/*
+ * Dashboard surface: a pinned soft-green light tint in both themes, the same
+ * trick the navbar and footer use. Without it, `.dark` would render the
+ * dashboard near-black (#111) while the public site stayed light — and the
+ * white cards hardcoded in `DashboardShell` would float on a black page.
+ *
+ * `--muted` is a step darker than `--background` so muted and selected
+ * states stay visible on the tinted surface. The sidebar is its own dark
+ * panel (deep forest `#14532D` in app/dashboard/layout.tsx) and uses white
+ * text instead of these tokens.
+ */
+.dashboard-surface {
+    --background: #f4f7f3;
+    --foreground: oklch(0.145 0 0);
+    --card: #ffffff;
+    --card-foreground: oklch(0.145 0 0);
+    --muted: #e5eee4;
+    --muted-foreground: oklch(0.556 0 0);
+    --border: oklch(0.922 0 0);
+    --popover: #ffffff;
+    --popover-foreground: oklch(0.145 0 0);
+    /* Buttons on an always-light surface keep the light-theme fill. */
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

@@ -3,8 +3,13 @@
 import Link from "next/link"
 import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
-import { useEffect, type ReactNode } from "react"
-import { LoaderCircle } from "lucide-react"
+import { useEffect, useSyncExternalStore, type ReactNode } from "react"
+import {
+  ArrowLeft,
+  LoaderCircle,
+  PanelLeftClose,
+  PanelLeftOpen,
+} from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
 import { buttonVariants } from "@/components/ui/button"
@@ -24,6 +29,30 @@ function requiredRoleFor(pathname: string): Role {
   return "user";
 }
 
+/** localStorage key holding the collapsed/expanded sidebar choice. */
+const SIDEBAR_STORAGE_KEY = "krishihut.sidebar";
+
+/**
+ * Event this tab fires after saving the choice. localStorage's own `storage`
+ * event only fires in *other* tabs, so without this the sidebar would never
+ * hear about a toggle made in the tab it is displayed in.
+ */
+const SIDEBAR_EVENT = "krishihut.sidebar.changed";
+
+function subscribeToSidebar(onChange: () => void) {
+  window.addEventListener(SIDEBAR_EVENT, onChange);
+  return () => window.removeEventListener(SIDEBAR_EVENT, onChange);
+}
+
+function getSidebarSnapshot() {
+  return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "collapsed";
+}
+
+/** The server cannot read localStorage, so it always renders expanded. */
+function getSidebarServerSnapshot() {
+  return false;
+}
+
 /**
  * Protection + navigation for every `/dashboard/*` page (docs/04 §3).
  *
@@ -31,6 +60,10 @@ function requiredRoleFor(pathname: string): Role {
  * so a page added under this folder is protected automatically — it just
  * renders its own content. Hiding UI is cosmetic; the API stays the real
  * boundary (AGENTS.md §4).
+ *
+ * Every branch renders inside `.dashboard-surface` (globals.css), which pins
+ * the dashboard to its own light-green tint in both themes — otherwise `.dark`
+ * would make these pages black while the public site stays light.
  */
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -39,6 +72,16 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   const requiredRole = requiredRoleFor(pathname);
 
+  // The collapsed rail is remembered per browser. `useSyncExternalStore`
+  // reads localStorage without a hydration mismatch: the server snapshot is
+  // `false`, so the server HTML always says "expanded", and React re-checks
+  // the real value immediately after hydrating.
+  const collapsed = useSyncExternalStore(
+    subscribeToSidebar,
+    getSidebarSnapshot,
+    getSidebarServerSnapshot
+  );
+
   // Guests are sent to sign-in and brought back to this exact page.
   useEffect(() => {
     if (status === "guest") {
@@ -46,24 +89,39 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     }
   }, [status, pathname, router]);
 
+  function toggleSidebar() {
+    localStorage.setItem(
+      SIDEBAR_STORAGE_KEY,
+      collapsed ? "expanded" : "collapsed"
+    );
+    window.dispatchEvent(new Event(SIDEBAR_EVENT));
+  }
+
+  // `router.back()` does nothing when the dashboard was the first page opened
+  // in this tab, so fall back to leaving for the public site instead.
+  function handleBack() {
+    if (window.history.length > 1) router.back();
+    else router.replace("/");
+  }
+
+  let content: ReactNode;
+
   if (status === "loading") {
-    return (
-      <section className="mx-auto w-full max-w-6xl px-4 py-16">
+    content = (
+      <section className="w-full px-4 py-16 sm:px-6 lg:px-8">
         <p className="flex items-center gap-2 text-sm text-[#171717]/65">
           <LoaderCircle aria-hidden className="size-4 animate-spin" />
           Checking your session…
         </p>
       </section>
     );
-  }
-
-  // Still a guest — the effect above is already navigating away.
-  if (status === "guest" || !user) return null;
-
-  // Signed in, but this section belongs to another role.
-  if (user.role !== requiredRole) {
-    return (
-      <section className="mx-auto w-full max-w-6xl px-4 py-16">
+  } else if (status === "guest" || !user) {
+    // Still a guest — the effect above is already navigating away.
+    content = null;
+  } else if (user.role !== requiredRole) {
+    // Signed in, but this section belongs to another role.
+    content = (
+      <section className="w-full px-4 py-16 sm:px-6 lg:px-8">
         <div className="max-w-lg rounded-3xl border border-[#E4DAD9] bg-white p-6 shadow-[0_24px_60px_-32px_rgba(23,23,23,0.35)] sm:p-8">
           <h1 className="text-2xl font-bold tracking-tight text-[#171717]">
             You don&apos;t have access to this page
@@ -85,60 +143,128 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </div>
       </section>
     );
+  } else {
+    content = (
+      <section className="flex w-full min-h-screen flex-col gap-6 px-4 py-10 sm:px-6 md:flex-row md:gap-8 lg:px-8">
+        {/* Sidebar — the links come from lib/dashboard-links.ts, so adding an
+            entry there is all it takes to add a page to this nav. */}
+        {/* Dark panel — deep forest #14532D so white labels clear ~10:1.
+            Collapsed, it narrows to a 4.5rem icon rail (desktop only). */}
+        <aside
+          className={cn(
+            "rounded-3xl bg-[#14532D] p-3 md:shrink-0 md:p-4 md:transition-[width] md:duration-200",
+            collapsed ? "md:w-[4.5rem]" : "md:w-56"
+          )}
+        >
+          {/* Back out of the dashboard + the collapse toggle. */}
+          <div
+            className={cn(
+              "mb-3 flex items-center justify-between gap-2",
+              collapsed && "md:flex-col md:items-stretch md:gap-1"
+            )}
+          >
+            <button
+              type="button"
+              onClick={handleBack}
+              aria-label="Go back"
+              className={cn(
+                "inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-white/70 outline-none transition-colors",
+                "hover:bg-white/10 hover:text-white focus-visible:ring-3 focus-visible:ring-white/40",
+                collapsed && "md:justify-center md:px-0"
+              )}
+            >
+              <ArrowLeft aria-hidden className="size-4 shrink-0" />
+              <span className={collapsed ? "md:hidden" : undefined}>Back</span>
+            </button>
+
+            {/* Only from `md` up: on mobile the sidebar is a horizontal bar
+                where collapsing makes no sense. */}
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!collapsed}
+              className={cn(
+                "hidden items-center justify-center rounded-md p-1.5 text-white/70 outline-none transition-colors",
+                "hover:bg-white/10 hover:text-white focus-visible:ring-3 focus-visible:ring-white/40",
+                "md:inline-flex"
+              )}
+            >
+              {collapsed ? (
+                <PanelLeftOpen aria-hidden className="size-4" />
+              ) : (
+                <PanelLeftClose aria-hidden className="size-4" />
+              )}
+            </button>
+          </div>
+
+          {/* The public navbar is not rendered on dashboard pages, so the brand
+              doubles as the way back to the site. */}
+          <Link
+            href="/"
+            aria-label="Back to the KrishiHut home page"
+            className="mb-4 inline-flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-white/40"
+          >
+            <Image
+              src="/logo.png"
+              alt=""
+              width={28}
+              height={28}
+              className="size-7 shrink-0 rounded-md object-cover"
+            />
+            <span
+              className={cn(
+                "font-bold tracking-tight text-white",
+                collapsed && "md:hidden"
+              )}
+            >
+              KrishiHut
+            </span>
+          </Link>
+
+          <nav aria-label="Dashboard">
+            <ul className="flex gap-1 overflow-x-auto pb-1 md:flex-col md:gap-1 md:overflow-visible md:pb-0">
+              {DASHBOARD_NAV[user.role].map((link) => {
+                const active = pathname === link.href;
+                const Icon = link.icon;
+
+                return (
+                  <li key={link.href} className="shrink-0">
+                    <Link
+                      href={link.href}
+                      title={collapsed ? link.label : undefined}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex items-center gap-3 rounded-md px-3 py-2 text-sm outline-none transition-colors",
+                        "focus-visible:ring-3 focus-visible:ring-white/40",
+                        collapsed && "md:justify-center md:gap-0 md:px-2",
+                        active
+                          ? "bg-white/15 font-medium text-white"
+                          : "text-white/70 hover:bg-white/10 hover:text-white"
+                      )}
+                    >
+                      <Icon aria-hidden className="size-4 shrink-0" />
+                      <span className={collapsed ? "md:hidden" : undefined}>
+                        {link.label}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        </aside>
+
+        <div className="min-w-0 flex-1">{children}</div>
+      </section>
+    );
   }
 
+  // Full-viewport surface: `body` keeps whatever the theme says, so the
+  // pinned dashboard tint has to cover the whole window on its own.
   return (
-    <section className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-10 md:flex-row md:gap-8">
-      {/* Sidebar — the links come from lib/dashboard-links.ts, so adding an
-          entry there is all it takes to add a page to this nav. */}
-      <aside className="md:w-56 md:shrink-0">
-        {/* The public navbar is not rendered on dashboard pages, so the brand
-            doubles as the way back to the site. */}
-        <Link
-          href="/"
-          aria-label="Back to the KrishiHut home page"
-          className="mb-4 inline-flex items-center gap-2 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <Image
-            src="/logo.png"
-            alt=""
-            width={28}
-            height={28}
-            className="size-7 rounded-md object-cover"
-          />
-          <span className="font-bold tracking-tight text-[#2E8B57]">
-            KrishiHut
-          </span>
-        </Link>
-
-        <nav aria-label="Dashboard">
-          <ul className="flex gap-1 overflow-x-auto pb-1 md:flex-col md:gap-1 md:overflow-visible md:pb-0">
-            {DASHBOARD_NAV[user.role].map((link) => {
-              const active = pathname === link.href;
-
-              return (
-                <li key={link.href} className="shrink-0">
-                  <Link
-                    href={link.href}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "block rounded-md px-3 py-2 text-sm outline-none transition-colors",
-                      "focus-visible:ring-3 focus-visible:ring-ring/50",
-                      active
-                        ? "bg-muted font-medium text-foreground"
-                        : "text-foreground/75 hover:bg-muted/60 hover:text-foreground"
-                    )}
-                  >
-                    {link.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-      </aside>
-
-      <div className="min-w-0 flex-1">{children}</div>
-    </section>
+    <div className="dashboard-surface min-h-screen bg-background text-foreground">
+      {content}
+    </div>
   );
 }
