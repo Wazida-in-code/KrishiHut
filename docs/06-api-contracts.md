@@ -25,11 +25,11 @@
 
 | Purpose | Endpoint (BetterAuth API) | Auth | Roles |
 |---|---|---|---|
-| Register (email + password, role chosen at registration) | BetterAuth sign-up email route | public | public |
-| Login | BetterAuth sign-in email route | public | public |
-| Logout / session check | BetterAuth sign-out / session routes | session | logged-in |
+| Register (email + password, role chosen at registration) | `POST /api/auth/sign-up/email` | public | public |
+| Login | `POST /api/auth/sign-in/email` | public | public |
+| Logout / session check | `POST /api/auth/sign-out` · `GET /api/auth/get-session` | session | logged-in |
 
-> Documented as references to BetterAuth's actual configuration — no custom auth routes are invented. Password rules (≥ 8 chars, 1 uppercase, 1 lowercase) are enforced by BetterAuth. Deactivated users (`isActive: false`) are rejected at login.
+> BetterAuth is mounted on Express at `/api/auth` with the MongoDB adapter (`usePlural` → the shared `users`/`sessions` collections) — no custom auth routes are invented. Password rules (≥ 8 chars, 1 uppercase, 1 lowercase) are enforced by BetterAuth server-side before a user is created; the stored `role` is sanitized there too (only `user`/`operator`, never `admin`). Deactivated users (`isActive: false`) are rejected at login.
 
 ### 2.2 `POST /auth/token`
 

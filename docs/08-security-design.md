@@ -10,10 +10,11 @@
 
 ## 1. Authentication
 
-- **BetterAuth** (with MongoDB adapter) handles registration, login, logout, and session management through its built-in endpoints — the frontend talks to BetterAuth directly.
-- **Credentials:** valid, unique email + password with rules enforced by BetterAuth: **≥ 8 characters, ≥ 1 uppercase, ≥ 1 lowercase**.
+- **BetterAuth** (with MongoDB adapter) handles registration, login, logout, and session management through its built-in endpoints — the frontend talks to BetterAuth directly at `${NEXT_PUBLIC_API_URL}/api/auth/*` (Express mounts the BetterAuth handler on that sub-path; no custom auth routes exist).
+- **Credentials:** valid, unique email + password with rules enforced by BetterAuth: **≥ 8 characters, ≥ 1 uppercase, ≥ 1 lowercase**. The minimum length uses BetterAuth's `emailAndPassword.minPasswordLength`; the two case rules run inside BetterAuth's own `hooks.before` pipeline (the installed version has no built-in case option) — both execute server-side before any user is created.
 - **Password storage:** hashed by BetterAuth — plaintext passwords are never stored, logged, or returned by any API.
 - **Sessions:** BetterAuth issues a session cookie for the frontend origin; session records live in MongoDB (`sessions`).
+- **Role assignment:** the stored `role` is decided server-side in BetterAuth's `databaseHooks.user.create.before` — public registration only ever writes `user` or `operator` (a client-submitted `admin` is stored as `user`), `isVerified`/`isActive` are forced to their defaults, and `farmName` is required for Operators only.
 - **Deactivated accounts** (`isActive: false`) are rejected at login with an "Account deactivated" message.
 - **No guest checkout:** buyers must be logged in to place orders.
 - **Admin registration is not public** (see §5).

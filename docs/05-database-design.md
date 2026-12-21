@@ -40,6 +40,7 @@ KrishiHut uses a **single MongoDB database** accessed through **Mongoose** in th
 | `_id` | ObjectId | auto | — | Auto generated |
 | `name` | String | ✅ | — | Display name |
 | `email` | String | ✅ | — | Unique login email |
+| `emailVerified` | Boolean | ✅ | `false` | BetterAuth core field — maintained by BetterAuth |
 | `image` | String | optional | — | Basic profile image, uploaded through ImgBB or any image host |
 | `role` | String — `'user' \| 'operator' \| 'admin'` | ✅ | `'user'` | Chosen at registration; users cannot self-change; only Admin can change it |
 | `phone` | String | optional | — | Contact number |
@@ -48,6 +49,9 @@ KrishiHut uses a **single MongoDB database** accessed through **Mongoose** in th
 | `farmName` | String | optional | — | Operators only, e.g. "Barind Mango Farm" |
 | `isVerified` | Boolean | ✅ | `false` | Operators only; `false` on register; Admin sets it to `true` |
 | `createdAt` | Date | auto | now | Account creation time |
+| `updatedAt` | Date | auto | now | BetterAuth core field — last update time |
+
+> The password hash is **not** stored on this document — BetterAuth keeps it in the `accounts` collection (plaintext passwords are never stored anywhere).
 
 #### Illustrative Document
 
@@ -345,6 +349,8 @@ Ownership and buyer attribution are stored as **copied strings** (`operatorName`
 | `payments` | `orderId` | Order payment history / retry lookups |
 | `payments` | `status` | Revenue calculations (`VALID` only) |
 | `payments` | `tranId` (unique) | **Idempotency guard** — duplicate callbacks can't insert twice |
+
+> **BetterAuth index ownership:** BetterAuth's MongoDB adapter creates and maintains the indexes on the auth collections itself — the unique `users.email` index, the `users.role` index (declared in BetterAuth's field configuration), and its internal `sessions`/`accounts` indexes. Application code must **never** create these again: a duplicate `createIndex` call with a different index name conflicts with the adapter's indexes.
 
 ---
 

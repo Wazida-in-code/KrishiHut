@@ -1,8 +1,27 @@
+import 'dotenv/config';
 import express, { type Express, type Request, type Response } from 'express';
+import cors from 'cors';
+import { toNodeHandler } from 'better-auth/node';
+import auth from './modules/auth/auth.ts';
 import { availabilityRouter } from './modules/availability/availability.route.ts';
 import router from './routes/index.ts';
 
 const app: Express = express();
+
+// JSON bodies — required by POST endpoints such as registration.
+app.use(express.json());
+
+// Only the configured frontend origin may call the API (docs/08 §9).
+app.use(cors({
+    origin: process.env.FRONTEND_ORIGIN || 'http://localhost:3000',
+    credentials: true,
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+}));
+
+// BetterAuth built-in endpoints — register, login, logout, session (docs/08 §1).
+// Mounted on its own sub-path because the handler answers every request it gets.
+app.use('/api/auth', toNodeHandler(auth));
 
 app.use('/api/v1', router)
 
