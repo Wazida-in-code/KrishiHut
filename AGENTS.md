@@ -87,11 +87,11 @@ Frontend pages are thin: `fetch()` + ShadCn/Tailwind rendering, with **loading, 
 |---|---|
 | **Buyer** (`user`) | Browses/searches batches, places pre-orders (whole kg), pays via SSLCommerz, views own orders/payments, uses the AI assistant. |
 | **Operator** (`operator`) | Farmer group. Registers **unverified**; after Admin verification creates/edits (`open` only)/deletes/cancels batches, views orders for own batches, updates status. |
-| **Admin** (`admin`) | Crop CRUD, verify/reject operators, manage users (deactivate/activate, change role), monitor all batches/transactions, platform analytics. Created via a **trusted method — no public Admin registration**. |
+| **Admin** (`admin`) | Crop CRUD, verify/reject operators, manage users (change role), monitor all batches/transactions, platform analytics. Created via a **trusted method — no public Admin registration**. |
 
 Universal role rules:
 - Exactly one role per account, chosen at registration; users cannot self-change roles; only Admin can.
-- Users can never edit `role`, `isVerified`, or `isActive`. Profile updates accept only `name`, `phone`, `district`, `address`; `farmName` may be edited **by Operators only** — Buyers cannot edit it.
+- Users can never edit `role` or `isVerified`. Profile updates accept only `name`, `phone`, `district`, `address`; `farmName` may be edited **by Operators only** — Buyers cannot edit it.
 - Buyers see only their own orders; Operators only their own batches/orders; Admin sees everything.
 - Admin accounts are seeded (trusted admin account in seed script).
 
@@ -99,7 +99,6 @@ Universal role rules:
 
 ### Roles & verification (UR, OV)
 - Passwords: ≥ 8 chars, ≥ 1 uppercase, ≥ 1 lowercase (BetterAuth).
-- Deactivated users (`isActive: false`) cannot log in; their data stays unchanged.
 - Operators register `isVerified: false`; unverified operators cannot create batches (`403`, UI + API). Only Admin sets `isVerified`; rejection stores no reason; no re-application mechanism.
 
 ### Crops (CM)
@@ -167,7 +166,7 @@ Universal role rules:
 **Exactly five collections:** `users`, `crops`, `batches`, `orders`, `payments`. (BetterAuth also stores sessions internally; do not create a duplicate users collection — extend the BetterAuth `users` document with role/profile fields.)
 
 Key field rules:
-- `users`: `role: 'user' | 'operator' | 'admin'` (default `'user'`), `isVerified` (default `false`, Admin-controlled), `isActive` (default `true`), `farmName` (operators), unique `email`, hashed password (never plaintext).
+- `users`: `role: 'user' | 'operator' | 'admin'` (default `'user'`), `isVerified` (default `false`, Admin-controlled), `farmName` (operators), unique `email`, hashed password (never plaintext).
 - `crops`: `name` (required), `imageUrl?`, `isActive` (default `true`).
 - `batches`: `status: 'open' | 'dispatched' | 'delivered' | 'cancelled'`; `availableQuantityKg` decremented only on payment success; sold quantity derived, never stored.
 - `orders`: `status: 'pending' | 'confirmed' | 'dispatched' | 'delivered' | 'failed' | 'cancelled'`; `paymentStatus: 'unpaid' | 'paid' | 'refund_pending'`; immutable `pricePerKgSnapshot`, `deliveryChargeSnapshot`, `totalAmountBdt`.
@@ -189,7 +188,7 @@ Indexes (per `docs/05` §5) must be created — especially the **unique sparse `
 
 ## 8. Security Requirements
 
-- **BetterAuth** handles registration/login/sessions; passwords hashed by BetterAuth; deactivated users rejected at login.
+- **BetterAuth** handles registration/login/sessions; passwords hashed by BetterAuth.
 - **JWT:** issued only by `POST /auth/token` after Express verifies the BetterAuth session with the **same BetterAuth configuration** and reads the **current role from the database**. Contains only `userId`, `role`, expiry (**1 hour**).
 - **Frontend JWT handling:** kept **in memory** and sent via `Authorization: Bearer` only — **never in `localStorage`**, never in URLs/logs/page content, discarded on logout.
 - **RBAC layers:** `verifyToken → rbac(allowed roles) → ownership check → controller`. UI hiding is cosmetic; the API is the boundary.

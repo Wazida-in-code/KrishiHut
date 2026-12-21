@@ -167,8 +167,7 @@ flowchart TD
 
 ### 4.4 User Management
 
-1. View all platform users with role and status.
-2. Deactivate a user → login blocked with "Account deactivated" message; the user's batches, orders, and data remain unchanged.
+1. View all platform users with role and verification status.
 
 ### 4.5 Monitoring & Analytics
 
@@ -185,7 +184,7 @@ flowchart TD
     F --> G{Crop used by any batch?}
     G -- No --> H[Delete allowed]
     G -- Yes --> I[Delete blocked → deactivate]
-    B --> J[Manage users<br/>deactivate blocks login, keeps data]
+    B --> J[Manage users<br/>change role]
     B --> K[Monitor batches & transactions]
     B --> L[View analytics]
 ```
@@ -198,14 +197,13 @@ flowchart TD
 |---|---|---|
 | 1 | Sold-out or expired batch (harvest date passed) | Order button disabled with a clear message explaining why ordering is unavailable. |
 | 2 | Invalid quantity (below `minOrderKg` or above available stock) | Inline validation error; **no order is created**. |
-| 3 | Deactivated user tries to login | Login prevented; "Account deactivated" message shown. |
-| 4 | Payment gateway unreachable | Order stays `pending` / `unpaid`; buyer can retry later, subject to the harvest-date restriction. |
-| 5 | Unverified Operator tries to create a batch | Blocked in UI and API; clear verification notice shown on the dashboard. |
-| 6 | Buyer tries to access Operator/Admin routes | Blocked by RBAC (401/403), same in reverse for other roles. |
-| 7 | Buyer views orders | Sees only their own orders. |
-| 8 | Operator edits another operator's batch | Blocked — only the owning Operator can edit/update/delete. |
-| 9 | Duplicate payment callback | Handled idempotently — no duplicate payment or stock deduction. |
-| 10 | Guest sends a message on the AI page | Inline "Please log in to chat" prompt with a login link; no automatic redirect. After login, the guest returns to the AI page and can chat. |
+| 3 | Payment gateway unreachable | Order stays `pending` / `unpaid`; buyer can retry later, subject to the harvest-date restriction. |
+| 4 | Unverified Operator tries to create a batch | Blocked in UI and API; clear verification notice shown on the dashboard. |
+| 5 | Buyer tries to access Operator/Admin routes | Blocked by RBAC (401/403), same in reverse for other roles. |
+| 6 | Buyer views orders | Sees only their own orders. |
+| 7 | Operator edits another operator's batch | Blocked — only the owning Operator can edit/update/delete. |
+| 8 | Duplicate payment callback | Handled idempotently — no duplicate payment or stock deduction. |
+| 9 | Guest sends a message on the AI page | Inline "Please log in to chat" prompt with a login link; no automatic redirect. After login, the guest returns to the AI page and can chat. |
 
 ---
 
@@ -223,7 +221,7 @@ flowchart TD
 | Delete batch | ❌ | ✅ (only with no confirmed orders) | ❌ |
 | Crop CRUD | ❌ | ❌ | ✅ |
 | Verify/reject operators | ❌ | ❌ | ✅ |
-| Deactivate users / change roles | ❌ | ❌ | ✅ |
+| Change user roles | ❌ | ❌ | ✅ |
 | View analytics dashboards | Own stats | Own stats | Platform-wide |
 | Use AI Assistant (chat when logged in) | ✅ | ✅ | ✅ |
 | View AI page (guest) | ✅ (view only, no chat) | — | — |

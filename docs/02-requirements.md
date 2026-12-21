@@ -83,7 +83,6 @@ One account holds exactly one role, chosen at registration. Users cannot change 
 | FR-002 | The system shall enforce password rules: minimum 8 characters, at least 1 uppercase, 1 lowercase letter. | Buyer, Operator | Registration/password update rejected if any rule is violated. |
 | FR-003 | The system shall authenticate users via email and password using BetterAuth with default session settings. | All | Valid credentials grant access; invalid credentials are rejected. |
 | FR-004 | The system shall restrict private routes and role-specific resources using JWT-based RBAC. | All | A Buyer cannot access Operator/Admin routes or resources, and vice versa. |
-| FR-005 | The system shall block deactivated users from logging in. | All | Deactivated account login attempt fails with a clear message. |
 
 ### 4.2 Profile Management
 
@@ -99,7 +98,6 @@ One account holds exactly one role, chosen at registration. Users cannot change 
 | ID | Requirement | Role | Acceptance Criteria |
 |---|---|---|---|
 | FR-010 | The system shall allow Admin to approve or reject operator verification applications (no rejection reason required). | Admin | Status changes to verified/rejected accordingly; only Admin can do this. |
-| FR-011 | The system shall allow Admin to deactivate any user account. | Admin | Deactivated user cannot log in; their batches, orders, and data remain unchanged. |
 | FR-012 | The system shall allow Admin to view and manage all platform users. | Admin | User list displays with role and status; Admin actions work. |
 
 ### 4.4 Admin — Crop Management
@@ -289,7 +287,7 @@ The SRS is considered fulfilled when:
 
 ### Must Have (assignment-required)
 
-FR-001–FR-005, FR-010–FR-012, FR-013–FR-023, FR-024–FR-037, FR-038–FR-044, FR-045–FR-047, FR-051, NFR-001–NFR-007, ER-001–ER-006, DV-001–DV-010, EX-001, EX-003, BR-001–BR-015.
+FR-001–FR-004, FR-010, FR-012, FR-013–FR-023, FR-024–FR-037, FR-038–FR-044, FR-045–FR-047, FR-051, NFR-001–NFR-007, ER-001–ER-006, DV-001–DV-010, EX-001, EX-003, BR-001–BR-015.
 
 ### Should Have
 

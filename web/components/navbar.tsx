@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 import type { Role } from "@/lib/auth-api";
 
 /** Dashboard route per role (route groups per role — docs/04 §3). */
-const DASHBOARD_ROUTES: Record<Role, string> = {
+export const DASHBOARD_ROUTES: Record<Role, string> = {
   user: "/dashboard/user",
   operator: "/dashboard/operator",
   admin: "/dashboard/admin",

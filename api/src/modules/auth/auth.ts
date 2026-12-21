@@ -53,10 +53,9 @@ const auth = betterAuth({
       address: { type: "string", required: false },
       // Operators only — dropped for buyers in `databaseHooks` below.
       farmName: { type: "string", required: false },
-      // `input: false` — these can never be set from a request body;
-      // the defaults below always win (docs/08 §4–§5).
+      // `input: false` — it can never be set from a request body;
+      // the default below always wins (docs/08 §4–§5).
       isVerified: { type: "boolean", required: true, defaultValue: false, input: false },
-      isActive: { type: "boolean", required: true, defaultValue: true, input: false },
     },
   },
 
@@ -144,7 +143,7 @@ const auth = betterAuth({
 
           // BetterAuth types hook data loosely (`Record<string, any>`), so
           // profile fields stay addressable while we normalize them.
-          const data: Record<string, any> = { ...user, role, isVerified: false, isActive: true };
+          const data: Record<string, any> = { ...user, role, isVerified: false };
 
           // Profile strings are stored trimmed; anything else is dropped.
           for (const field of ["phone", "district", "address"]) {

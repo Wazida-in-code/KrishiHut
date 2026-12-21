@@ -2,15 +2,16 @@
  * Auth API layer.
  *
  * Contracts follow docs/06 §2–§3 and docs/08 §1–§2:
- *  1. Registration, session and logout call BetterAuth's built-in endpoints,
- *     mounted by Express at `/api/auth` (docs/06 §2.1).
+ *  1. Registration, sign-in, session and logout call BetterAuth's built-in
+ *     endpoints, mounted by Express at `/api/auth` (docs/06 §2.1).
  *  2. `POST /auth/token` will exchange the session for a JWT (memory only) —
  *     not implemented yet.
  *  3. `GET /api/profile` returns name / role / image / isVerified — not
  *     implemented yet.
  *
- * `register()`, `getSession()` and `logout()` are wired to BetterAuth; the
- * in-memory JWT helpers stay stubs until `POST /auth/token` exists.
+ * `register()`, `login()`, `getSession()` and `logout()` are wired to
+ * BetterAuth; the in-memory JWT helpers stay stubs until `POST /auth/token`
+ * exists.
  */
 
 /** docs/06 §1 — roles: user (Buyer), operator, admin. */
@@ -131,6 +132,16 @@ export type RegisterResult =
   | { ok: true; message: string }
   | { ok: false; message: string; errors: FieldError[] };
 
+/** Body of `POST /api/auth/sign-in/email` (docs/06 §2.1). */
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export type LoginResult =
+  | { ok: true; message: string }
+  | { ok: false; message: string; errors: FieldError[] };
+
 /** BetterAuth error code → the form field it belongs to (docs/06 §2.1). */
 const FIELD_BY_CODE: Record<string, FieldError["field"]> = {
   MISSING_NAME: "name",
@@ -159,7 +170,33 @@ const MESSAGE_BY_CODE: Record<string, string> = {
   INVALID_PHONE: "Enter a valid phone number, e.g. 01712345678.",
   DISTRICT_TOO_LONG: "District name is too long.",
   FARM_NAME_REQUIRED: "Farm / group name is required for operators.",
+  // Sign-in: BetterAuth answers 401 with this single code for a wrong email
+  // or a wrong password, so it stays a toast instead of blaming one field.
+  INVALID_EMAIL_OR_PASSWORD: "Email or password is incorrect.",
 };
+
+/** One failed auth call, in the documented `{ ok: false }` shape. */
+type AuthFailure = { ok: false; message: string; errors: FieldError[] };
+
+/** Maps BetterAuth's `{ code, message }` body onto the documented result shape. */
+function toFailure(
+  body: { code?: string; message?: string } | null,
+  fallback: string,
+): AuthFailure {
+  const code = body?.code ?? "";
+  const message = MESSAGE_BY_CODE[code] ?? body?.message ?? fallback;
+  const field = FIELD_BY_CODE[code];
+  return { ok: false, message, errors: field ? [{ field, message }] : [] };
+}
+
+/** Network or parse failure — the same wording for every auth call. */
+function unreachable(): AuthFailure {
+  return {
+    ok: false,
+    message: "Could not reach the server. Check your connection and try again.",
+    errors: [],
+  };
+}
 
 /**
  * Creates an account through BetterAuth (docs/06 §2.1). Always resolves —
@@ -188,23 +225,41 @@ export async function register(input: RegisterInput): Promise<RegisterResult> {
       return { ok: true, message: "Account created successfully." };
     }
 
-    const code = body?.code ?? "";
-    const message =
-      MESSAGE_BY_CODE[code] ??
-      body?.message ??
-      "Registration failed. Please try again.";
-    const field = FIELD_BY_CODE[code];
-
-    return {
-      ok: false,
-      message,
-      errors: field ? [{ field, message }] : [],
-    };
+    return toFailure(body, "Registration failed. Please try again.");
   } catch {
-    return {
-      ok: false,
-      message: "Could not reach the server. Check your connection and try again.",
-      errors: [],
-    };
+    return unreachable();
+  }
+}
+
+/**
+ * Signs in through BetterAuth (docs/06 §2.1). Always resolves — a network
+ * failure comes back as `{ ok: false }` so the form can show an error toast.
+ * Wrong credentials arrive as HTTP 401 `INVALID_EMAIL_OR_PASSWORD`.
+ * The session cookie is set by the response (`credentials: "include"`).
+ */
+export async function login(input: LoginInput): Promise<LoginResult> {
+  try {
+    const response = await fetch(`${API_URL}/api/auth/sign-in/email`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      // BetterAuth sets the session cookie on this response (docs/08 §1).
+      credentials: "include",
+      body: JSON.stringify(input),
+    });
+
+    const body = (await response.json().catch(() => null)) as {
+      code?: string;
+      message?: string;
+      user?: unknown;
+    } | null;
+
+    // Successful sign-in returns `{ token, user }` with HTTP 200.
+    if (response.ok && body?.user) {
+      return { ok: true, message: "Signed in successfully." };
+    }
+
+    return toFailure(body, "Sign-in failed. Please try again.");
+  } catch {
+    return unreachable();
   }
 }

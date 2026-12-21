@@ -118,7 +118,7 @@ Each module contains (by convention):
 
 | Collection | Purpose |
 |---|---|
-| `users` (BetterAuth) | Accounts: email, hashed password, role, profile fields, `isVerified`, active/deactivated flag. |
+| `users` (BetterAuth) | Accounts: email, hashed password, role, profile fields, `isVerified`. |
 | `sessions` (BetterAuth) | BetterAuth session records used to verify logins. |
 | `crops` | Master crop list: name, optional image, active flag. |
 | `batches` | Harvest batches: crop ref, district, harvest date, total/available quantity, price/kg, `minOrderKg`, delivery charge, status, owning operator. |
@@ -142,7 +142,6 @@ Each module contains (by convention):
 1. Buyer/Operator registers via BetterAuth (email + password rules per FR-002); role is chosen at registration and stored on the user record.
 2. BetterAuth creates/updates the user and session in MongoDB through its adapter.
 3. Login issues a **BetterAuth session cookie** for the frontend origin.
-4. Deactivated users are rejected at login (FR-005).
 
 ### 6.2 JWT Issuance — `POST /auth/token`
 

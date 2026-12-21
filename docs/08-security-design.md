@@ -14,8 +14,7 @@
 - **Credentials:** valid, unique email + password with rules enforced by BetterAuth: **≥ 8 characters, ≥ 1 uppercase, ≥ 1 lowercase**. The minimum length uses BetterAuth's `emailAndPassword.minPasswordLength`; the two case rules run inside BetterAuth's own `hooks.before` pipeline (the installed version has no built-in case option) — both execute server-side before any user is created.
 - **Password storage:** hashed by BetterAuth — plaintext passwords are never stored, logged, or returned by any API.
 - **Sessions:** BetterAuth issues a session cookie for the frontend origin; session records live in MongoDB (`sessions`).
-- **Role assignment:** the stored `role` is decided server-side in BetterAuth's `databaseHooks.user.create.before` — public registration only ever writes `user` or `operator` (a client-submitted `admin` is stored as `user`), `isVerified`/`isActive` are forced to their defaults, and `farmName` is required for Operators only.
-- **Deactivated accounts** (`isActive: false`) are rejected at login with an "Account deactivated" message.
+- **Role assignment:** the stored `role` is decided server-side in BetterAuth's `databaseHooks.user.create.before` — public registration only ever writes `user` or `operator` (a client-submitted `admin` is stored as `user`), `isVerified` is forced to its default, and `farmName` is required for Operators only.
 - **No guest checkout:** buyers must be logged in to place orders.
 - **Admin registration is not public** (see §5).
 
@@ -72,8 +71,8 @@
 ## 5. Admin Protection
 
 - **No public Admin registration** — Admin accounts are created through a trusted method only.
-- Only Admin can: change `role`, change `isVerified`, and deactivate/activate accounts (`isActive`).
-- Profile endpoints (`PATCH /api/profile`) accept only `name`, `phone`, `district`, `address`, `farmName` — `role`, `isVerified`, `isActive` are rejected (`403`/ignored).
+- Only Admin can: change `role` and change `isVerified`.
+- Profile endpoints (`PATCH /api/profile`) accept only `name`, `phone`, `district`, `address`, `farmName` — `role` and `isVerified` are rejected (`403`/ignored).
 - Admin-only routes (`/api/admin/*`, crop CRUD) sit behind `rbac(['admin'])`.
 - API responses never include password hashes or internal auth data.
 

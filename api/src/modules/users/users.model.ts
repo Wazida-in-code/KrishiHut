@@ -22,7 +22,6 @@ export interface IUser {
   farmName?: string;
   image?: string;
   isVerified: boolean;
-  isActive: boolean;
   createdAt: Date;
 }
 

@@ -17,6 +17,8 @@ interface AuthContextValue {
   status: AuthStatus;
   user: AuthUser | null;
   logout: () => Promise<void>;
+  /** Re-reads the session — called right after sign-in so the Navbar updates. */
+  refresh: () => Promise<AuthUser | null>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -49,8 +51,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus("guest");
   }
 
+  async function refresh() {
+    const session = await getSession();
+    setUser(session);
+    setStatus(session ? "authenticated" : "guest");
+    return session;
+  }
+
   return (
-    <AuthContext.Provider value={{ status, user, logout }}>
+    <AuthContext.Provider value={{ status, user, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   );

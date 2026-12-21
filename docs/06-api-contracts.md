@@ -29,7 +29,7 @@
 | Login | `POST /api/auth/sign-in/email` | public | public |
 | Logout / session check | `POST /api/auth/sign-out` · `GET /api/auth/get-session` | session | logged-in |
 
-> BetterAuth is mounted on Express at `/api/auth` with the MongoDB adapter (`usePlural` → the shared `users`/`sessions` collections) — no custom auth routes are invented. Password rules (≥ 8 chars, 1 uppercase, 1 lowercase) are enforced by BetterAuth server-side before a user is created; the stored `role` is sanitized there too (only `user`/`operator`, never `admin`). Deactivated users (`isActive: false`) are rejected at login.
+> BetterAuth is mounted on Express at `/api/auth` with the MongoDB adapter (`usePlural` → the shared `users`/`sessions` collections) — no custom auth routes are invented. Password rules (≥ 8 chars, 1 uppercase, 1 lowercase) are enforced by BetterAuth server-side before a user is created; the stored `role` is sanitized there too (only `user`/`operator`, never `admin`).
 
 ### 2.2 `POST /auth/token`
 
@@ -61,7 +61,7 @@
 
 **Success `200`:**
 ```json
-{ "success": true, "data": { "id": "...", "email": "...", "name": "...", "role": "operator", "phone": "...", "district": "...", "address": "...", "farmName": "...", "isVerified": true, "isActive": true } }
+{ "success": true, "data": { "id": "...", "email": "...", "name": "...", "role": "operator", "phone": "...", "district": "...", "address": "...", "farmName": "...", "isVerified": true } }
 ```
 **Errors:** `401` missing/invalid token.
 
@@ -73,7 +73,7 @@
 | Auth | JWT · Roles: `user`, `operator`, `admin` |
 | Body | `{ name?, phone?, district?, address?, farmName? }` (`farmName` applies to operators) |
 
-**Rules:** `role`, `isVerified`, `isActive` are **not** accepted from users.
+**Rules:** `role` and `isVerified` are **not** accepted from users.
 
 **Success `200`:** updated profile JSON.
 **Errors:** `400` validation · `401` · `403` (attempt to change protected fields).
@@ -364,22 +364,22 @@ Handled by **BetterAuth built-in account endpoint** (session required, old passw
 
 | Item | Value |
 |---|---|
-| Purpose | List all users with role and status |
+| Purpose | List all users with role and verification status |
 | Auth | JWT · Roles: `admin` |
 | Query | `role` (optional), `page`, `limit` |
 
-**Success `200:** paginated items: `{ id, name, email, role, isActive, isVerified, createdAt }`.
+**Success `200:** paginated items: `{ id, name, email, role, isVerified, createdAt }`.
 **Errors:** `401` · `403`.
 
 ### 9.4 `PATCH /api/admin/users/:id`
 
 | Item | Value |
 |---|---|
-| Purpose | Deactivate/activate a user or change role |
+| Purpose | Change a user's role |
 | Auth | JWT · Roles: `admin` |
-| Body | `{ isActive?: boolean, role?: "user" \| "operator" \| "admin" }` |
+| Body | `{ role: "user" \| "operator" \| "admin" }` |
 
-**Rules:** deactivation blocks login; existing batches/orders/data remain unchanged.
+**Rules:** a user can never change their own role; only Admin can.
 
 **Success `200`:** updated user (password/hash never returned).
 **Errors:** `400` invalid role · `401` · `403` · `404`.

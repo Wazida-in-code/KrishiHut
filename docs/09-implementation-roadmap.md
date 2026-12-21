@@ -60,7 +60,7 @@ flowchart LR
 
 **Tasks:**
 1. Connect Mongoose to MongoDB using the environment URI.
-2. Define the five schemas exactly per `05`: `users` (BetterAuth base + role/profile/isVerified/isActive), `crops`, `batches`, `orders`, `payments` — with required fields, defaults, enums, and timestamps.
+2. Define the five schemas exactly per `05`: `users` (BetterAuth base + role/profile/isVerified), `crops`, `batches`, `orders`, `payments` — with required fields, defaults, enums, and timestamps.
 3. Create all indexes from `05` §5, including the **unique sparse `transactionId`** idempotency guard.
 4. Build the central error handler and the `{ success, message, data }` / `{ success, message, errors }` response convention (`06` §1).
 5. Create the seed script: trusted Admin account + sample active crops (per `01` assumptions).
@@ -81,7 +81,7 @@ flowchart LR
 
 **Tasks:**
 1. Configure BetterAuth on the frontend with the MongoDB adapter and password rules (≥ 8 chars, 1 uppercase, 1 lowercase).
-2. Implement register (role chosen: `user`/`operator`), login, logout, and session using BetterAuth built-in endpoints; deactivated users rejected at login (UR-06).
+2. Implement register (role chosen: `user`/`operator`), login, logout, and session using BetterAuth built-in endpoints.
 3. Implement Express `POST /auth/token`: verify the BetterAuth session **using the same BetterAuth configuration** and shared session data → read the current role **from the database** → issue a signed JWT (`userId`, `role`, 1-hour expiry).
 4. Implement the `verifyToken` middleware (signature + expiry → `401`).
 5. Configure cross-origin cookie handling (`credentials: 'include'` on frontend, CORS credentials on Express).
@@ -103,7 +103,7 @@ flowchart LR
 
 **Tasks:**
 1. Implement the `rbac(allowedRoles)` middleware and the ownership-check helper (`04` §6.3 pipeline: token → RBAC → ownership → controller).
-2. Implement `GET /api/profile` and `PATCH /api/profile` (allowed fields only; `role`/`isVerified`/`isActive` rejected).
+2. Implement `GET /api/profile` and `PATCH /api/profile` (allowed fields only; `role`/`isVerified` rejected).
 3. Password change through the BetterAuth built-in account endpoint.
 4. Frontend: role-based route guards and auth-aware `fetch` wrapper (JWT **in memory**, `Authorization: Bearer` only, discard on logout — `08` §2).
 
@@ -122,7 +122,7 @@ flowchart LR
 
 **Tasks:**
 1. Crop endpoints: `GET /api/crops` (public: active only; admin: all), `POST`, `PATCH` (incl. `isActive`), `DELETE` → `409` if referenced by any batch.
-2. Admin endpoints: `GET /api/admin/operators/pending`, `PATCH /api/admin/operators/:id/verify` (`approve`/`reject`, no reason), `GET /api/admin/users`, `PATCH /api/admin/users/:id` (`isActive`/`role`).
+2. Admin endpoints: `GET /api/admin/operators/pending`, `PATCH /api/admin/operators/:id/verify` (`approve`/`reject`, no reason), `GET /api/admin/users`, `PATCH /api/admin/users/:id` (`role`).
 3. Frontend: Admin crop management page + operator verification list + users page.
 4. Operator dashboard notices: "Awaiting Verification" / "Verification Rejected" (`03` §3.1, `07` §2).
 
@@ -130,7 +130,7 @@ flowchart LR
 **Expected result:** complete Admin management workflows.
 **Acceptance criteria:**
 - Referenced crop cannot be deleted (`409`); deactivation works.
-- Only Admin can verify/deactivate/change roles; attempts by others → `403`.
+- Only Admin can verify/change roles; attempts by others → `403`.
 - Unverified operator sees the notice and cannot create batches (UI + API `403`).
 
 ---

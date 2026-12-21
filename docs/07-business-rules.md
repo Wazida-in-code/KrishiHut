@@ -16,10 +16,8 @@
 | UR-02 | One role per account, chosen at registration. Users cannot change their own role; only Admin can. |
 | UR-03 | Registration/login: email (valid, unique) + password (≥ 8 chars, ≥ 1 uppercase, ≥ 1 lowercase), handled by BetterAuth. |
 | UR-04 | Admin accounts are created through a trusted method — no public Admin registration. |
-| UR-05 | Admin deactivation (`isActive: false`) blocks login with "Account deactivated"; the user's batches, orders, and data remain unchanged. |
-| UR-06 | Deactivated users cannot log in (FR-005). |
 | UR-07 | Profile edits: all roles may edit `name`, `phone`, `district`, `address`; operators may also edit `farmName`. |
-| UR-08 | Users can never edit `role`, `isVerified`, or `isActive`; those are Admin-controlled. |
+| UR-08 | Users can never edit `role` or `isVerified`; those are Admin-controlled. |
 | UR-09 | JWT role is read from the database at issuance; a role supplied by the frontend is never trusted. |
 | UR-10 | Buyers see only their own orders; operators see only their own batches and related orders; Admin sees everything. |
 
