@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 
+import { useAuth } from "@/components/auth-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,10 +14,17 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getAdminUsers, type AdminUser } from "@/lib/admin-api";
+import {
+  getAdminUsers,
+  updateAdminUserRole,
+  verifyOperatorUser,
+  type AdminUser,
+} from "@/lib/admin-api";
+import type { Role } from "@/lib/auth-api";
 import { ROLE_LABELS } from "@/lib/dashboard-links";
 
 const PAGE_SIZE = 10;
+const ROLE_OPTIONS: Role[] = ["user", "operator", "admin"];
 
 function formatDate(value: string) {
   const date = new Date(value);
@@ -26,24 +34,6 @@ function formatDate(value: string) {
     month: "short",
     year: "numeric",
   });
-}
-
-function RoleBadge({ role }: { role: AdminUser["role"] }) {
-  if (role === "admin") {
-    return <Badge className="bg-[#14532D] text-white">{ROLE_LABELS.admin}</Badge>;
-  }
-  if (role === "operator") {
-    return (
-      <Badge className="bg-[#F59E0B]/15 text-[#92400E] border border-[#F59E0B]/30">
-        {ROLE_LABELS.operator}
-      </Badge>
-    );
-  }
-  return (
-    <Badge className="bg-[#2E8B57]/10 text-[#1F6A42] border border-[#2E8B57]/20">
-      {ROLE_LABELS.user}
-    </Badge>
-  );
 }
 
 function AccountStatusBadge({ isActive }: { isActive: boolean }) {
@@ -82,6 +72,7 @@ function VerificationStatus({ user }: { user: AdminUser }) {
 }
 
 export function AdminUsersTable() {
+  const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -89,6 +80,9 @@ export function AdminUsersTable() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  const [busyUserId, setBusyUserId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,6 +115,48 @@ export function AdminUsersTable() {
     };
   }, [page, reloadKey]);
 
+  function refresh() {
+    setReloadKey((value) => value + 1);
+  }
+
+  /** Saves as soon as the role dropdown is changed (the dropdown is the field). */
+  async function handleRoleSave(target: AdminUser, nextRole: Role) {
+    if (nextRole === target.role) return;
+
+    setBusyUserId(target.id);
+    setActionError(null);
+    setActionMessage(null);
+
+    const result = await updateAdminUserRole({ userId: target.id, role: nextRole });
+
+    setBusyUserId(null);
+    if (!result.ok) {
+      setActionError(result.message);
+      refresh();
+      return;
+    }
+
+    setActionMessage(result.message);
+    refresh();
+  }
+
+  async function handleVerify(target: AdminUser, action: "approve" | "reject") {
+    setBusyUserId(target.id);
+    setActionError(null);
+    setActionMessage(null);
+
+    const result = await verifyOperatorUser({ userId: target.id, action });
+
+    setBusyUserId(null);
+    if (!result.ok) {
+      setActionError(result.message);
+      return;
+    }
+
+    setActionMessage(result.message);
+    refresh();
+  }
+
   if (loading) {
     return (
       <div className="rounded-3xl border border-[#E4DAD9] bg-white p-6 sm:p-8">
@@ -137,12 +173,7 @@ export function AdminUsersTable() {
       <div className="rounded-3xl border border-[#E4DAD9] bg-white p-6 sm:p-8">
         <p className="text-sm font-semibold text-[#B33A33]">Could not load users</p>
         <p className="mt-1 text-sm text-[#171717]/65">{error}</p>
-        <Button
-          type="button"
-          variant="outline"
-          className="mt-4"
-          onClick={() => setReloadKey((value) => value + 1)}
-        >
+        <Button type="button" variant="outline" className="mt-4" onClick={refresh}>
           Try again
         </Button>
       </div>
@@ -168,6 +199,17 @@ export function AdminUsersTable() {
         </p>
       </div>
 
+      {actionMessage ? (
+        <p className="mt-3 rounded-xl bg-[#2E8B57]/10 px-3 py-2 text-sm text-[#1F6A42]">
+          {actionMessage}
+        </p>
+      ) : null}
+      {actionError ? (
+        <p className="mt-3 rounded-xl bg-[#C9423A]/10 px-3 py-2 text-sm text-[#B33A33]">
+          {actionError}
+        </p>
+      ) : null}
+
       <div className="mt-4">
         <Table>
           <TableHeader>
@@ -183,26 +225,75 @@ export function AdminUsersTable() {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {users.map((user) => (
-              <TableRow key={user.id}>
-                <TableCell className="font-medium text-[#171717]">
-                  {user.name || "-"}
-                </TableCell>
-                <TableCell>{user.email || "-"}</TableCell>
-                <TableCell>{user.phone || "-"}</TableCell>
-                <TableCell>{user.district || "-"}</TableCell>
-                <TableCell>
-                  <RoleBadge role={user.role} />
-                </TableCell>
-                <TableCell>
-                  <AccountStatusBadge isActive={user.isActive} />
-                </TableCell>
-                <TableCell>
-                  <VerificationStatus user={user} />
-                </TableCell>
-                <TableCell>{formatDate(user.createdAt)}</TableCell>
-              </TableRow>
-            ))}
+            {users.map((user) => {
+              const isSelf = currentUser?.id === user.id;
+              const busy = busyUserId === user.id;
+
+              return (
+                <TableRow key={user.id}>
+                  <TableCell className="font-medium text-[#171717]">
+                    {user.name || "-"}
+                    {isSelf ? (
+                      <span className="ml-2 text-xs font-normal text-[#171717]/50">(You)</span>
+                    ) : null}
+                  </TableCell>
+                  <TableCell>{user.email || "-"}</TableCell>
+                  <TableCell>{user.phone || "-"}</TableCell>
+                  <TableCell>{user.district || "-"}</TableCell>
+                  <TableCell>
+                    <select
+                      aria-label={`Role for ${user.name || user.email}`}
+                      className="h-7 min-w-[130px] rounded-lg border border-[#E4DAD9] bg-white px-2 text-sm text-[#171717] outline-none focus:border-[#2E8B57] disabled:cursor-not-allowed disabled:opacity-50"
+                      value={user.role}
+                      disabled={busy || isSelf}
+                      onChange={(e) => handleRoleSave(user, e.target.value as Role)}
+                    >
+                      {ROLE_OPTIONS.map((role) => (
+                        <option key={role} value={role}>
+                          {ROLE_LABELS[role]}
+                        </option>
+                      ))}
+                    </select>
+                    {isSelf ? (
+                      <p className="mt-1 text-xs text-[#171717]/50">
+                        You cannot change your own role.
+                      </p>
+                    ) : null}
+                  </TableCell>
+                  <TableCell>
+                    <AccountStatusBadge isActive={user.isActive} />
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex min-w-[170px] items-center gap-2">
+                      <VerificationStatus user={user} />
+                      {user.role === "operator" && !user.isVerified ? (
+                        <Button
+                          type="button"
+                          size="sm"
+                          className="bg-[#2C8351] text-white hover:bg-[#256F46]"
+                          disabled={busy}
+                          onClick={() => handleVerify(user, "approve")}
+                        >
+                          {busy ? "Working..." : "Approve"}
+                        </Button>
+                      ) : null}
+                      {user.role === "operator" && user.isVerified ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={busy}
+                          onClick={() => handleVerify(user, "reject")}
+                        >
+                          {busy ? "Working..." : "Reject"}
+                        </Button>
+                      ) : null}
+                    </div>
+                  </TableCell>
+                  <TableCell>{formatDate(user.createdAt)}</TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </div>
@@ -226,9 +317,7 @@ export function AdminUsersTable() {
             variant="outline"
             size="sm"
             disabled={page >= totalPages}
-            onClick={() =>
-              setPage((current) => Math.min(totalPages, current + 1))
-            }
+            onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
           >
             Next
           </Button>
