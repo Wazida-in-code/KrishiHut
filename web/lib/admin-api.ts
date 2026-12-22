@@ -202,3 +202,145 @@ export async function getAdminBatches(): Promise<AdminBatchesResult> {
     return { ok: false, message: "Could not reach the server. Check your connection and try again." };
   }
 }
+
+/** One row of the admin crops table, mapped from the raw crop document. */
+export interface AdminCrop {
+  id: string;
+  name: string;
+  image: string;
+  category: string;
+  season: string;
+  description: string;
+  isActive: boolean;
+  createdAt: string;
+}
+
+/** Fields accepted by `POST /api/v1/crops` and `PATCH /api/v1/crops/:id`. */
+export interface CropInput {
+  name?: string;
+  image?: string;
+  category?: string;
+  season?: string;
+  description?: string;
+  isActive?: boolean;
+}
+
+export type AdminCropsResult =
+  | { ok: true; data: AdminCrop[] }
+  | { ok: false; message: string; status?: number };
+
+export type AdminCropResult =
+  | { ok: true; message: string }
+  | { ok: false; message: string; status?: number };
+
+/** Fetches all crops (active and inactive) for the admin crops page. */
+export async function getAdminCrops(): Promise<AdminCropsResult> {
+  try {
+    const response = await fetch(`${API_URL}/api/v1/crops`, {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+    });
+
+    const body = (await response.json().catch(() => null)) as {
+      data?: Record<string, unknown>[];
+    } | null;
+
+    if (!response.ok || !Array.isArray(body?.data)) {
+      return {
+        ok: false,
+        message:
+          response.status === 401
+            ? "Authentication required."
+            : "Failed to load crops.",
+        status: response.status,
+      };
+    }
+
+    const items: AdminCrop[] = body.data.map((record) => ({
+      id: String(record._id ?? ""),
+      name: typeof record.name === "string" ? record.name : "",
+      image: typeof record.image === "string" ? record.image : "",
+      category: typeof record.category === "string" ? record.category : "",
+      season: typeof record.season === "string" ? record.season : "",
+      description: typeof record.description === "string" ? record.description : "",
+      isActive: record.isActive !== false,
+      createdAt: typeof record.createdAt === "string" ? record.createdAt : "",
+    }));
+
+    return { ok: true, data: items };
+  } catch {
+    return {
+      ok: false,
+      message: "Could not reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+/** Shared caller for the crop write endpoints (create / update / delete). */
+async function sendCropRequest(
+  path: string,
+  init: RequestInit,
+  fallback: string,
+): Promise<AdminCropResult> {
+  try {
+    const response = await fetch(`${API_URL}${path}`, {
+      ...init,
+      credentials: "include",
+      headers: { "Content-Type": "application/json", ...(init.headers ?? {}) },
+    });
+
+    const body = (await response.json().catch(() => null)) as {
+      success?: boolean;
+      message?: string;
+    } | null;
+
+    if (!response.ok || !body?.success) {
+      return {
+        ok: false,
+        message:
+          body?.message ??
+          (response.status === 401
+            ? "Authentication required."
+            : response.status === 403
+              ? "Admin access required."
+              : fallback),
+        status: response.status,
+      };
+    }
+
+    return { ok: true, message: body.message ?? "Done." };
+  } catch {
+    return {
+      ok: false,
+      message: "Could not reach the server. Check your connection and try again.",
+    };
+  }
+}
+
+export function createAdminCrop(input: CropInput): Promise<AdminCropResult> {
+  return sendCropRequest(
+    "/api/v1/crops",
+    { method: "POST", body: JSON.stringify(input) },
+    "Failed to create crop.",
+  );
+}
+
+export function updateAdminCrop(
+  id: string,
+  patch: CropInput,
+): Promise<AdminCropResult> {
+  return sendCropRequest(
+    `/api/v1/crops/${id}`,
+    { method: "PATCH", body: JSON.stringify(patch) },
+    "Failed to update crop.",
+  );
+}
+
+export function deleteAdminCrop(id: string): Promise<AdminCropResult> {
+  return sendCropRequest(
+    `/api/v1/crops/${id}`,
+    { method: "DELETE" },
+    "Failed to delete crop.",
+  );
+}

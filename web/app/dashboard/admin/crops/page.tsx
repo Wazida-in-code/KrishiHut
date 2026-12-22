@@ -1,4 +1,4 @@
-import { DashboardShell } from "@/components/dashboard-shell"
+import { AdminCropsPanel } from "./crops-table"
 
 export const metadata = {
   title: "Crops",
@@ -6,11 +6,5 @@ export const metadata = {
 }
 
 export default function AdminCropsPage() {
-  return (
-    <DashboardShell
-      role="admin"
-      title="Manage crops"
-      description="Create, update and deactivate the crops that operators can attach to their harvest batches."
-    />
-  )
+  return <AdminCropsPanel />
 }
