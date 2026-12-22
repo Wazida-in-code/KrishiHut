@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import { useRouter } from "next/navigation"
 import { LogOut } from "lucide-react"
 
@@ -11,7 +12,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * Page frame for a dashboard page: role label, title, description, Sign out,
- * plus a placeholder body until the real content is built.
+ * plus page content (or a placeholder when no content is provided yet).
  *
  * The session check and the role check live one level up, in
  * `app/dashboard/layout.tsx` — this component only renders what the page
@@ -21,10 +22,12 @@ export function DashboardShell({
   role,
   title,
   description,
+  children,
 }: {
   role: Role;
   title: string;
   description: string;
+  children?: ReactNode;
 }) {
   const router = useRouter();
   const { user, logout } = useAuth();
@@ -65,15 +68,19 @@ export function DashboardShell({
         </button>
       </header>
 
-      <div className="mt-8 rounded-3xl border border-dashed border-[#E4DAD9] bg-white p-6 sm:p-8">
-        <p className="text-sm font-semibold text-[#171717]">
-          Signed in as {user.name}{" "}
-          <span className="font-normal text-[#171717]/60">({user.email})</span>
-        </p>
-        <p className="mt-2 text-sm leading-relaxed text-[#171717]/65">
-          Dashboard content arrives in a later phase — orders, batches and
-          analytics will be rendered here.
-        </p>
+      <div className="mt-8">
+        {children ?? (
+          <div className="rounded-3xl border border-dashed border-[#E4DAD9] bg-white p-6 sm:p-8">
+            <p className="text-sm font-semibold text-[#171717]">
+              Signed in as {user.name}{" "}
+              <span className="font-normal text-[#171717]/60">({user.email})</span>
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-[#171717]/65">
+              Dashboard content arrives in a later phase — orders, batches and
+              analytics will be rendered here.
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
