@@ -141,3 +141,64 @@ export async function verifyOperatorUser(params: {
     return { ok: false, message: "Could not reach the server. Check your connection and try again." };
   }
 }
+
+/** Batch status as stored in the `batches` collection (docs/05 §3.3). */
+export type AdminBatchStatus = "open" | "dispatched" | "delivered" | "cancelled";
+
+/** One row of the admin batches table, mapped from the raw batch document. */
+export interface AdminBatch {
+  id: string;
+  cropName: string;
+  operatorName: string;
+  farmName: string;
+  district: string;
+  harvestDate: string;
+  totalKg: number;
+  availableKg: number;
+  status: AdminBatchStatus;
+}
+
+export type AdminBatchesResult =
+  | { ok: true; data: AdminBatch[] }
+  | { ok: false; message: string; status?: number };
+
+/**
+ * Fetches every batch for the admin batches page.
+ * Reuses the existing `GET /api/v1/batches` endpoint (no new backend route).
+ */
+export async function getAdminBatches(): Promise<AdminBatchesResult> {
+  try {
+    const response = await fetch(`${API_URL}/api/v1/batches`, {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+    });
+
+    const body = (await response.json().catch(() => null)) as {
+      data?: Record<string, unknown>[];
+    } | null;
+
+    if (!response.ok || !Array.isArray(body?.data)) {
+      return { ok: false, message: "Failed to load batches.", status: response.status };
+    }
+
+    const items: AdminBatch[] = body.data.map((record) => ({
+      id: String(record._id ?? ""),
+      cropName: typeof record.cropName === "string" ? record.cropName : "",
+      operatorName: typeof record.operatorName === "string" ? record.operatorName : "",
+      farmName: typeof record.farmName === "string" ? record.farmName : "",
+      district: typeof record.district === "string" ? record.district : "",
+      harvestDate: typeof record.harvestDate === "string" ? record.harvestDate : "",
+      totalKg: typeof record.totalKg === "number" ? record.totalKg : 0,
+      availableKg: typeof record.availableKg === "number" ? record.availableKg : 0,
+      status:
+        record.status === "dispatched" || record.status === "delivered" || record.status === "cancelled"
+          ? record.status
+          : "open",
+    }));
+
+    return { ok: true, data: items };
+  } catch {
+    return { ok: false, message: "Could not reach the server. Check your connection and try again." };
+  }
+}

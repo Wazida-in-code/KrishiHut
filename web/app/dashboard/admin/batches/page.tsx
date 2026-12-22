@@ -1,4 +1,4 @@
-import { DashboardShell } from "@/components/dashboard-shell"
+import { AdminBatchesPanel } from "./batches-table"
 
 export const metadata = {
   title: "Batches",
@@ -6,11 +6,5 @@ export const metadata = {
 }
 
 export default function AdminBatchesPage() {
-  return (
-    <DashboardShell
-      role="admin"
-      title="All harvest batches"
-      description="Monitor every batch platform-wide — status, quantity, pricing and the operator behind it."
-    />
-  )
+  return <AdminBatchesPanel />
 }
