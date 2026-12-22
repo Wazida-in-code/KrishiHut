@@ -22,11 +22,14 @@ export function DashboardShell({
   role,
   title,
   description,
+  headerExtra,
   children,
 }: {
   role: Role;
   title: string;
   description: string;
+  /** Optional content rendered beside the title, e.g. page filters. */
+  headerExtra?: ReactNode;
   children?: ReactNode;
 }) {
   const router = useRouter();
@@ -43,16 +46,20 @@ export function DashboardShell({
   return (
     <div>
       <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold tracking-wide text-[#2E8B57] uppercase">
-            {ROLE_LABELS[role]} dashboard
-          </p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#171717] sm:text-3xl">
-            {title}
-          </h1>
-          <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-[#171717]/65">
-            {description}
-          </p>
+        <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-6">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold tracking-wide text-[#2E8B57] uppercase">
+              {ROLE_LABELS[role]} dashboard
+            </p>
+            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#171717] sm:text-3xl">
+              {title}
+            </h1>
+            <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-[#171717]/65">
+              {description}
+            </p>
+          </div>
+
+          {headerExtra}
         </div>
 
         <button

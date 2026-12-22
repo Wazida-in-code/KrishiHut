@@ -1,5 +1,4 @@
-import { DashboardShell } from "@/components/dashboard-shell"
-import { AdminUsersTable } from "./users-table"
+import { AdminUsersPanel } from "./users-table"
 
 export const metadata = {
   title: "Users",
@@ -7,13 +6,5 @@ export const metadata = {
 }
 
 export default function AdminUsersPage() {
-  return (
-    <DashboardShell
-      role="admin"
-      title="Manage users"
-      description="Review every registered account, verify operators and change user roles."
-    >
-      <AdminUsersTable />
-    </DashboardShell>
-  )
+  return <AdminUsersPanel />
 }
