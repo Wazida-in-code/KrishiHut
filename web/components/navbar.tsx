@@ -1,13 +1,12 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { LayoutDashboard, LogOut, Menu, X } from "lucide-react";
+import { ArrowRight, CircleUser, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 
 import { useAuth } from "@/components/auth-provider";
-import { buttonVariants } from "@/components/ui/button";
 import { NAV_LINKS, type NavLink } from "@/lib/nav-links";
 import { DASHBOARD_ROUTES } from "@/lib/dashboard-links";
 import { cn } from "@/lib/utils";
@@ -24,17 +23,13 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
-/** Fallback avatar when the user has no profile image (docs/05 §3.1 `image`). */
-function AvatarFallback({ name, className }: { name: string; className?: string }) {
+/** Fallback avatar when the user has no profile image (docs/05 A3.1 `image`). */
+function AvatarFallback({ name }: { name: string }) {
   const initial = name.trim().charAt(0).toUpperCase() || "?";
-
   return (
     <span
       aria-hidden="true"
-      className={cn(
-        "flex size-9 items-center justify-center rounded-full bg-primary text-sm font-medium text-primary-foreground",
-        className,
-      )}
+      className="flex size-9 items-center justify-center rounded-full bg-[#2E8B57]/12 text-sm font-semibold text-[#2E8B57]"
     >
       {initial}
     </span>
@@ -45,20 +40,22 @@ function Avatar({
   name,
   image,
   alt,
+  size = "md",
 }: {
   name: string;
   image?: string;
   alt: string;
+  size?: "sm" | "md";
 }) {
+  const sizeClass = size === "sm" ? "size-8" : "size-9";
   if (image) {
     return (
-      // Profile URLs come from the user record (docs/05 §3.1) and are not
+      // Profile URLs come from the user record (docs/05 A3.1) and are not
       // known at build time, so next/image remotePatterns is not configured.
       // eslint-disable-next-line @next/next/no-img-element
-      <img src={image} alt={alt} className="size-9 rounded-full object-cover" />
+      <img src={image} alt={alt} className={cn(sizeClass, "rounded-full object-cover")} />
     );
   }
-
   return <AvatarFallback name={name} />;
 }
 
@@ -66,12 +63,10 @@ function RoleBadge({ role }: { role: Role }) {
   return (
     <span
       className={cn(
-        "shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium",
-        role === "admin" &&
-          "border-emerald-500/40 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-        role === "operator" &&
-          "border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400",
-        role === "user" && "border-border bg-muted text-muted-foreground",
+        "inline-flex shrink-0 items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold tracking-wide uppercase",
+        role === "admin" && "border-[#2E8B57]/25 bg-[#2E8B57]/8 text-[#236B43]",
+        role === "operator" && "border-amber-500/30 bg-amber-50 text-amber-700",
+        role === "user" && "border-[#171717]/10 bg-[#F6EDEE] text-[#171717]/70",
       )}
     >
       {ROLE_BADGES[role]}
@@ -89,10 +84,20 @@ export function Navbar() {
 
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   // Anchored to the whole header: the desktop and mobile copies of the
   // dropdown are both in the DOM (CSS hides one), so a per-menu ref would
   // only point at one of them.
   const headerRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    function onScroll() {
+      setScrolled(window.scrollY > 8);
+    }
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   // Close the profile dropdown when clicking outside of it.
   useEffect(() => {
@@ -128,41 +133,59 @@ export function Navbar() {
   ];
 
   const links = (
-    <ul className="flex flex-col gap-1 md:flex-row md:items-center md:gap-1">
-      {navItems.map((link) => (
-        <li key={link.href}>
-          <Link
-            href={link.href}
-            aria-current={isActive(pathname, link.href) ? "page" : undefined}
-            className={cn(
-              "relative block rounded-md px-3 py-2 text-sm transition-colors outline-none",
-              "focus-visible:ring-3 focus-visible:ring-ring/50",
-              isActive(pathname, link.href)
-                ? "font-medium text-foreground"
-                : "text-foreground/75 hover:text-foreground hover:underline",
-            )}
-          >
-            {link.label}
-            {isActive(pathname, link.href) && (
-              <span className="absolute inset-x-3 bottom-1 h-0.5 rounded-full bg-emerald-500 md:bottom-0.5" />
-            )}
-          </Link>
-        </li>
-      ))}
+    <ul className="flex flex-col gap-1 md:flex-row md:items-center md:gap-7">
+      {navItems.map((link) => {
+        const active = isActive(pathname, link.href);
+        return (
+          <li key={link.href}>
+            <Link
+              href={link.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "group relative inline-flex items-center py-2 text-[0.92rem] tracking-[0.01em] outline-none transition-colors duration-200",
+                "focus-visible:ring-2 focus-visible:ring-[#2E8B57]/35 focus-visible:ring-offset-4 focus-visible:ring-offset-[#F6EDEE]",
+                active ? "font-semibold text-[#171717]" : "font-medium text-[#171717]/68 hover:text-[#171717]",
+              )}
+            >
+              <span>{link.label}</span>
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute -bottom-0.5 left-0 h-[2px] bg-[#2E8B57] transition-all duration-300 ease-out",
+                  active ? "w-full opacity-100" : "w-0 opacity-0 group-hover:w-full group-hover:opacity-60",
+                )}
+              />
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 
   /** Login / Register buttons for guests. */
-  const guestActions = (size: "sm" | "default") => (
-    <div className="flex items-center gap-2">
+  const guestActions = (mobile = false) => (
+    <div className={cn("flex items-center", mobile ? "gap-2" : "gap-5")}>
       <Link
         href="/login"
-        className={cn(buttonVariants({ variant: "ghost", size }))}
+        className={cn(
+          "text-[0.92rem] font-medium text-[#171717]/75 outline-none transition-colors duration-200 hover:text-[#171717]",
+          "focus-visible:ring-2 focus-visible:ring-[#2E8B57]/35 focus-visible:ring-offset-4 focus-visible:ring-offset-[#F6EDEE]",
+          mobile && "px-2 py-2",
+        )}
       >
         Login
       </Link>
-      <Link href="/register" className={cn(buttonVariants({ size }))}>
-        Register
+      <Link
+        href="/register"
+        className={cn(
+          "group inline-flex items-center gap-2 bg-[#2E8B57] font-medium text-white outline-none transition-all duration-200",
+          "hover:bg-[#246F46] hover:shadow-[0_8px_20px_-10px_rgba(46,139,87,0.65)]",
+          "focus-visible:ring-2 focus-visible:ring-[#2E8B57]/40 focus-visible:ring-offset-2 focus-visible:ring-offset-[#F6EDEE]",
+          mobile ? "rounded-md px-3.5 py-2 text-sm" : "rounded-md px-4.5 py-2.5 text-[0.92rem]",
+        )}
+      >
+        <span>Get Started</span>
+        <ArrowRight aria-hidden className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
       </Link>
     </div>
   );
@@ -175,13 +198,23 @@ export function Navbar() {
       aria-haspopup="menu"
       aria-expanded={menuOpen}
       aria-label="Open account menu"
-      className="flex size-9 cursor-pointer items-center justify-center overflow-hidden rounded-full outline-none transition-shadow focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2"
+      className={cn(
+        "group flex cursor-pointer items-center gap-2.5 rounded-md py-1 pr-1 pl-1 outline-none transition-colors duration-200",
+        "hover:bg-[#2E8B57]/[0.06] focus-visible:ring-2 focus-visible:ring-[#2E8B57]/35",
+      )}
     >
-      <Avatar
-        name={user.name}
-        image={user.image}
-        alt={`${user.name} profile picture`}
-      />
+      <span className="relative">
+        <span className="block overflow-hidden rounded-full ring-1 ring-[#171717]/10 transition-shadow duration-200 group-hover:ring-[#2E8B57]/35">
+          <Avatar name={user.name} image={user.image} alt={`${user.name} profile picture`} />
+        </span>
+        <span aria-hidden className="absolute -right-0.5 -bottom-0.5 size-2.5 rounded-full border-2 border-[#F6EDEE] bg-[#2E8B57]" />
+      </span>
+      <span className="hidden max-w-28 text-left lg:block">
+        <span className="block truncate text-sm font-medium text-[#171717]">{user.name.split(" ")[0]}</span>
+      </span>
+      <svg aria-hidden className={cn("hidden size-4 text-[#171717]/45 transition-transform duration-200 lg:block", menuOpen && "rotate-180")} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <path d="m6 9 6 6 6-6" />
+      </svg>
     </button>
   );
 
@@ -190,27 +223,40 @@ export function Navbar() {
     <div
       role="menu"
       aria-label="Account"
-      className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-lg border bg-popover text-popover-foreground shadow-lg"
+      className="absolute right-0 top-full z-50 mt-3 w-72 origin-top-right rounded-xl border border-[#171717]/8 bg-white p-1.5 shadow-[0_18px_50px_-20px_rgba(23,23,23,0.28)]"
     >
-      <div className="border-b px-4 py-3">
-        <p className="truncate text-sm font-medium">{user.name}</p>
-        <div className="mt-1.5 flex items-center justify-between gap-2">
-          <span className="truncate text-xs text-muted-foreground">
-            {user.email}
-          </span>
+      <div className="rounded-lg bg-[#F6EDEE]/70 px-3.5 py-3">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-[#171717]">{user.name}</p>
+            <p className="mt-0.5 truncate text-xs text-[#171717]/55">{user.email}</p>
+          </div>
           <RoleBadge role={user.role} />
         </div>
       </div>
 
-      <div className="p-1">
+      <div className="mt-1.5 space-y-0.5">
         <Link
           href={DASHBOARD_ROUTES[user.role]}
           role="menuitem"
-          className="flex items-center gap-2 rounded-md px-3 py-2 text-sm outline-none transition-colors hover:bg-muted focus-visible:bg-muted"
+          onClick={() => setMenuOpen(false)}
+          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[#171717]/80 outline-none transition-colors duration-150 hover:bg-[#F6EDEE] hover:text-[#171717] focus-visible:bg-[#F6EDEE]"
         >
-          <LayoutDashboard className="size-4" />
-          Dashboard
+          <LayoutDashboard className="size-4 text-[#2E8B57]" aria-hidden />
+          <span>Dashboard</span>
         </Link>
+
+        <Link
+          href={`/dashboard/${user.role}/profile`}
+          role="menuitem"
+          onClick={() => setMenuOpen(false)}
+          className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[#171717]/80 outline-none transition-colors duration-150 hover:bg-[#F6EDEE] hover:text-[#171717] focus-visible:bg-[#F6EDEE]"
+        >
+          <CircleUser className="size-4 text-[#2E8B57]" aria-hidden />
+          <span>Profile</span>
+        </Link>
+
+        <div className="my-1 h-px bg-[#171717]/6" />
 
         <button
           type="button"
@@ -219,10 +265,10 @@ export function Navbar() {
             setMenuOpen(false);
             void logout();
           }}
-          className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm outline-none transition-colors hover:bg-muted focus-visible:bg-muted"
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[#171717]/80 outline-none transition-colors duration-150 hover:bg-[#FFF5F4] hover:text-[#C9423A] focus-visible:bg-[#FFF5F4]"
         >
-          <LogOut className="size-4" />
-          Logout
+          <LogOut className="size-4" aria-hidden />
+          <span>Logout</span>
         </button>
       </div>
     </div>
@@ -231,110 +277,136 @@ export function Navbar() {
   /** Right-hand area for desktop: loading skeleton, guest buttons, or avatar. */
   const desktopAuth =
     status === "loading" ? (
-      <span
-        aria-hidden="true"
-        className="size-9 animate-pulse rounded-full bg-muted"
-      />
+      <span aria-hidden="true" className="size-9 animate-pulse rounded-full bg-[#171717]/8" />
     ) : status === "authenticated" ? (
       <div className="relative">
         {avatarButton}
         {profileMenu}
       </div>
     ) : (
-      guestActions("default")
+      guestActions(false)
     );
 
   return (
     <header
       ref={headerRef}
-      className="navbar-surface sticky top-0 z-40 border-b bg-background text-foreground"
+      className={cn(
+        "navbar-surface sticky top-0 z-40 bg-[#F6EDEE] text-[#171717] transition-[box-shadow,border-color] duration-300",
+        scrolled ? "border-b border-[#171717]/8 shadow-[0_8px_30px_-24px_rgba(23,23,23,0.35)]" : "border-b border-transparent",
+      )}
     >
-      <div className="mx-auto flex h-24 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        {/* Brand — logo stacked above the name */}
+      {/* subtle top accent */}
+      <div aria-hidden className="h-[2px] bg-gradient-to-r from-[#2E8B57] via-[#4FA87A] to-[#2E8B57]/40" />
+
+      <div className="mx-auto flex h-[4.5rem] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        {/* Brand */}
         <Link
           href="/"
           aria-label="KrishiHut home"
-          className="flex shrink-0 flex-col items-center gap-0.5 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="group flex shrink-0 items-center gap-3 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-[#2E8B57]/35 focus-visible:ring-offset-4 focus-visible:ring-offset-[#F6EDEE]"
         >
-          <Image
-            src="/logo.png"
-            alt="KrishiHut logo"
-            width={50}
-            height={50}
-            priority
-            className="size-15 rounded-lg object-cover"
-          />
-          {/* Sea green from the logo; text-xl bold keeps it readable on #F6EDEE */}
-          <span className="text-xl font-bold tracking-tight text-[#2E8B57] leading-none">
-            KrishiHut
-          </span>
+          <div className="relative">
+            <Image
+              src="/logo.png"
+              alt="KrishiHut logo"
+              width={44}
+              height={44}
+              priority
+              className="size-10 rounded-lg object-cover ring-1 ring-[#171717]/8 transition-transform duration-300 group-hover:scale-[1.03] sm:size-11"
+            />
+          </div>
+          <div className="flex flex-col leading-none">
+            <span className="text-[1.2rem] font-bold tracking-[-0.01em] text-[#2E8B57] sm:text-[1.3rem]">
+              KrishiHut
+            </span>
+            <span className="mt-1 hidden text-[10px] font-medium tracking-[0.22em] text-[#171717]/45 uppercase sm:block">
+              Farm to home
+            </span>
+          </div>
         </Link>
 
         {/* Desktop nav + auth */}
-        <div className="hidden items-center gap-6 md:flex">
+        <div className="hidden items-center gap-10 md:flex">
           <nav aria-label="Main">{links}</nav>
+          <div className="h-5 w-px bg-[#171717]/10" aria-hidden />
           {desktopAuth}
         </div>
 
         {/* Mobile: auth + hamburger */}
         <div className="flex items-center gap-2 md:hidden">
           {status === "loading" ? (
-            <span
-              aria-hidden="true"
-              className="size-9 animate-pulse rounded-full bg-muted"
-            />
+            <span aria-hidden="true" className="size-9 animate-pulse rounded-full bg-[#171717]/8" />
           ) : status === "authenticated" ? (
             <div className="relative">
               {avatarButton}
               {profileMenu}
             </div>
-          ) : (
-            guestActions("sm")
-          )}
+          ) : null}
+
           <button
             type="button"
             onClick={() => setMobileOpen((open) => !open)}
             aria-expanded={mobileOpen}
             aria-controls="mobile-menu"
             aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            className="flex size-9 items-center justify-center rounded-md outline-none transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-          >
-            {mobileOpen ? (
-              <X className="size-5" />
-            ) : (
-              <Menu className="size-5" />
+            className={cn(
+              "inline-flex size-10 items-center justify-center rounded-md border border-[#171717]/10 bg-white/50 text-[#171717] outline-none transition-all duration-200",
+              "hover:border-[#2E8B57]/25 hover:bg-white hover:text-[#2E8B57]",
+              "focus-visible:ring-2 focus-visible:ring-[#2E8B57]/35",
             )}
+          >
+            {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>
         </div>
       </div>
 
       {/* Mobile menu */}
-      {mobileOpen && (
-        <div
-          id="mobile-menu"
-          className="border-t bg-background px-4 py-3 sm:px-6 md:hidden"
-        >
+      <div
+        id="mobile-menu"
+        className={cn(
+          "overflow-hidden border-t border-[#171717]/8 bg-[#F6EDEE] md:hidden transition-all duration-300 ease-out",
+          mobileOpen ? "max-h-[32rem] opacity-100" : "max-h-0 border-transparent opacity-0",
+        )}
+      >
+        <div className="px-4 py-4 sm:px-6">
           <nav aria-label="Mobile">{links}</nav>
 
-          {status === "authenticated" && user && (
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <Avatar
-                  name={user.name}
-                  image={user.image}
-                  alt=""
-                />
+          {status !== "authenticated" ? (
+            <div className="mt-5 flex items-center justify-between gap-4 border-t border-[#171717]/8 pt-4">
+              <Link
+                href="/login"
+                className="px-1 py-2 text-sm font-medium text-[#171717]/75 transition-colors hover:text-[#171717]"
+              >
+                Login
+              </Link>
+              <Link
+                href="/register"
+                className="inline-flex items-center gap-2 rounded-md bg-[#2E8B57] px-4 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#246F46]"
+              >
+                Get Started
+                <ArrowRight aria-hidden className="size-4" />
+              </Link>
+            </div>
+          ) : user ? (
+            <div className="mt-5 border-t border-[#171717]/8 pt-4">
+              <div className="flex items-center gap-3">
+                <span className="overflow-hidden rounded-full ring-1 ring-[#171717]/10">
+                  <Avatar name={user.name} image={user.image} alt="" />
+                </span>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{user.name}</p>
-                  <RoleBadge role={user.role} />
+                  <p className="truncate text-sm font-semibold text-[#171717]">{user.name}</p>
+                  <div className="mt-1 flex items-center gap-2">
+                    <p className="truncate text-xs text-[#171717]/55">{user.email}</p>
+                    <RoleBadge role={user.role} />
+                  </div>
                 </div>
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="mt-4 grid grid-cols-2 gap-2">
                 <Link
                   href={DASHBOARD_ROUTES[user.role]}
-                  className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+                  className="inline-flex items-center justify-center gap-2 rounded-md border border-[#2E8B57]/20 bg-white px-3 py-2.5 text-sm font-medium text-[#2E8B57] transition-colors hover:bg-[#2E8B57]/5"
                 >
-                  <LayoutDashboard className="size-4" />
+                  <LayoutDashboard className="size-4" aria-hidden />
                   Dashboard
                 </Link>
                 <button
@@ -343,19 +415,16 @@ export function Navbar() {
                     setMobileOpen(false);
                     void logout();
                   }}
-                  className={cn(
-                    buttonVariants({ variant: "ghost", size: "sm" }),
-                    "cursor-pointer",
-                  )}
+                  className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-md border border-[#171717]/10 bg-white px-3 py-2.5 text-sm font-medium text-[#171717]/75 transition-colors hover:border-[#C9423A]/20 hover:text-[#C9423A]"
                 >
-                  <LogOut className="size-4" />
+                  <LogOut className="size-4" aria-hidden />
                   Logout
                 </button>
               </div>
             </div>
-          )}
+          ) : null}
         </div>
-      )}
+      </div>
     </header>
   );
 }
