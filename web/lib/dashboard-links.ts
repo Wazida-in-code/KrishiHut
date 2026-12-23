@@ -49,7 +49,10 @@ export const DASHBOARD_NAV: Record<Role, DashboardLink[]> = {
     { label: "Operator Dashboard", href: DASHBOARD_ROUTES.operator, icon: LayoutDashboard },
   ],
   user: [
-    { label: "Buyer Dashboard", href: DASHBOARD_ROUTES.user, icon: LayoutDashboard },
+    { label: "Overview", href: DASHBOARD_ROUTES.user, icon: LayoutDashboard },
+    { label: "My Orders", href: "/dashboard/user/orders", icon: Package },
+    { label: "Payment History", href: "/dashboard/user/payments", icon: Receipt },
+    { label: "Profile", href: "/dashboard/user/profile", icon: CircleUser },
   ],
 };
 
