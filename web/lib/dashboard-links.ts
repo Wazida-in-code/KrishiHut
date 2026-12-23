@@ -47,7 +47,7 @@ export const DASHBOARD_NAV: Record<Role, DashboardLink[]> = {
   ],
   operator: [
     { label: "Overview", href: DASHBOARD_ROUTES.operator, icon: LayoutDashboard },
-    { label: "Add a Batch", href: "/dashboard/operator/add-batch", icon: PlusSquare },
+    { label: "Add a Batch", href: "/dashboard/operator/batches/add", icon: PlusSquare },
     { label: "My Batches", href: "/dashboard/operator/my-batches", icon: Package },
     { label: "Profile", href: "/dashboard/operator/profile", icon: CircleUser },
   ],

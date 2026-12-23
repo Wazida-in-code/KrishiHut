@@ -1,12 +1,55 @@
-import type { Request, Response } from "express";
-import batchesService from "./batches.service.ts"
+﻿import type { Request, Response } from "express";
+import type { AuthRequest } from "../../middleware/auth.ts";
+import batchesService from "./batches.service.ts";
 
-const getAllBatch = async(req: Request, res: Response) => {
-    const batches = await batchesService.loadAllBatches();
-    res.send({data: batches})
+export class ServiceError extends Error {
+  statusCode: number;
+  constructor(statusCode: number, message: string) {
+    super(message);
+    this.statusCode = statusCode;
+  }
 }
 
+const getAllBatch = async (_req: Request, res: Response) => {
+  const batches = await batchesService.loadAllBatches();
+  res.send({ data: batches });
+};
+
+const createBatch = async (req: AuthRequest, res: Response) => {
+  try {
+    const user = req.user;
+    if (!user) {
+      return res.status(401).json({ success: false, message: "Authentication required.", errors: [] });
+    }
+    if (user.role !== "operator") {
+      return res.status(403).json({ success: false, message: "Only operators can create batches.", errors: [] });
+    }
+    if (user.isVerified !== true) {
+      return res.status(403).json({ success: false, message: "Operator verification is required before creating batches.", errors: [] });
+    }
+
+    const batch = await batchesService.createBatch({
+      userId: user.id,
+      body: (req.body ?? {}) as Record<string, unknown>,
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Batch created successfully.",
+      data: batch,
+    });
+  } catch (error) {
+    const err = error as { statusCode?: number; message?: string };
+    const status = typeof err.statusCode === "number" ? err.statusCode : 500;
+    return res.status(status).json({
+      success: false,
+      message: err.message || "Failed to create batch.",
+      errors: [],
+    });
+  }
+};
 
 export default {
-    getAllBatch
-}
+  getAllBatch,
+  createBatch,
+};

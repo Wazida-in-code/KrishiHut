@@ -279,7 +279,7 @@ export function ProfilePage({ role }: { role: Role }) {
                 <div className="space-y-2">
                   <Label htmlFor="profile-district">District</Label>
                   <Select
-                    value={form.district || undefined}
+                    value={form.district || null}
                     onValueChange={(value) => setField("district", value ?? "")}
                   >
                     <SelectTrigger id="profile-district" className="w-full">
