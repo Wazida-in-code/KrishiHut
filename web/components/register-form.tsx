@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type FormEvent, type ReactNode } from "react"
+import { useEffect, useState, type FormEvent, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
@@ -112,13 +112,20 @@ function Field({
 export function RegisterForm() {
   const router = useRouter()
   const { success, error: showError } = useToast()
-  const { refresh } = useAuth()
+  const { refresh, status, user } = useAuth()
 
   const [values, setValues] = useState(EMPTY_VALUES)
   const [role, setRole] = useState<Role>("user")
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({})
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+
+  // If already logged in, send the user to their role dashboard.
+  useEffect(() => {
+    if (status === "authenticated" && user) {
+      router.replace(DASHBOARD_ROUTES[user.role])
+    }
+  }, [status, user, router])
 
   function setField(field: FieldKey, value: string) {
     setValues((current) => ({ ...current, [field]: value }))

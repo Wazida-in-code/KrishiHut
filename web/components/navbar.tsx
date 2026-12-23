@@ -175,7 +175,7 @@ export function Navbar() {
       aria-haspopup="menu"
       aria-expanded={menuOpen}
       aria-label="Open account menu"
-      className="flex size-9 items-center justify-center overflow-hidden rounded-full outline-none transition-shadow focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2"
+      className="flex size-9 cursor-pointer items-center justify-center overflow-hidden rounded-full outline-none transition-shadow focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-offset-2"
     >
       <Avatar
         name={user.name}

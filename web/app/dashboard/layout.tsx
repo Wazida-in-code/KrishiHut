@@ -3,9 +3,10 @@
 import Link from "next/link"
 import Image from "next/image"
 import { usePathname, useRouter } from "next/navigation"
-import { useEffect, useSyncExternalStore, type ReactNode } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react"
 import {
   ArrowLeft,
+  CircleUser,
   LoaderCircle,
   LogOut,
   PanelLeftClose,
@@ -70,8 +71,27 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { status, user, logout } = useAuth();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const requiredRole = requiredRoleFor(pathname);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function handleClick(event: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [menuOpen]);
+
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    if (menuOpen) setMenuOpen(false);
+  }
 
   // The collapsed rail is remembered per browser. `useSyncExternalStore`
   // reads localStorage without a hydration mismatch: the server snapshot is
@@ -288,19 +308,70 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="hidden text-right sm:block">
-                <p className="truncate text-sm font-medium text-[#171717]">{user.name}</p>
-                <p className="text-xs text-[#171717]/55">{ROLE_LABELS[user.role]}</p>
-              </div>
-              <div className="flex size-9 items-center justify-center overflow-hidden rounded-full border border-[#E4DAD9] bg-[#EAF5EE] text-sm font-semibold text-[#2E8B57]">
-                {user.image ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={user.image} alt={`${user.name} profile`} className="size-full object-cover" />
-                ) : (
-                  <span aria-hidden>{(user.name || "U").trim().charAt(0).toUpperCase()}</span>
-                )}
-              </div>
+            <div className="relative" ref={menuRef}>
+              <button
+                type="button"
+                onClick={() => setMenuOpen((open) => !open)}
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                aria-label="Open account menu"
+                className="flex cursor-pointer items-center gap-3 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-[#2E8B57]/30"
+              >
+                <div className="hidden text-right sm:block">
+                  <p className="truncate text-sm font-medium text-[#171717]">{user.name}</p>
+                  <p className="text-xs text-[#171717]/55">{ROLE_LABELS[user.role]}</p>
+                </div>
+                <div className="flex size-9 items-center justify-center overflow-hidden rounded-full border border-[#E4DAD9] bg-[#EAF5EE] text-sm font-semibold text-[#2E8B57]">
+                  {user.image ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={user.image} alt={`${user.name} profile`} className="size-full object-cover" />
+                  ) : (
+                    <span aria-hidden>{(user.name || "U").trim().charAt(0).toUpperCase()}</span>
+                  )}
+                </div>
+              </button>
+
+              {menuOpen ? (
+                <div
+                  role="menu"
+                  aria-label="Account"
+                  className="absolute right-0 top-full z-50 mt-2 w-60 overflow-hidden rounded-xl border border-[#E4DAD9] bg-white text-[#171717] shadow-lg"
+                >
+                  <div className="border-b border-[#EFE7E6] px-4 py-3">
+                    <p className="truncate text-sm font-medium">{user.name}</p>
+                    <div className="mt-1.5 flex items-center justify-between gap-2">
+                      <span className="truncate text-xs text-[#171717]/60">{user.email}</span>
+                      <span className="shrink-0 rounded-full border border-[#D7E8DD] bg-[#F3FAF6] px-2 py-0.5 text-[11px] font-medium text-[#2E8B57]">
+                        {ROLE_LABELS[user.role]}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-1">
+                    <Link
+                      href={`/dashboard/${user.role}/profile`}
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-md px-3 py-2 text-sm outline-none transition-colors hover:bg-[#F6F1F0] focus-visible:bg-[#F6F1F0]"
+                    >
+                      <CircleUser className="size-4" aria-hidden />
+                      Profile
+                    </Link>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        void handleSignOut();
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm outline-none transition-colors hover:bg-[#F6F1F0] focus-visible:bg-[#F6F1F0]"
+                    >
+                      <LogOut className="size-4 text-[#C9423A]" aria-hidden />
+                      <span className="text-[#C9423A]">Sign out</span>
+                    </button>
+                  </div>
+                </div>
+              ) : null}
             </div>
           </div>
 
