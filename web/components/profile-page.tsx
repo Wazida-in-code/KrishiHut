@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { Camera, LoaderCircle, Save, Trash2 } from "lucide-react";
 
 import { useAuth } from "@/components/auth-provider";
+import { useToast } from "@/components/toast";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -62,6 +63,7 @@ function initials(name: string): string {
 
 export function ProfilePage({ role }: { role: Role }) {
   const { refresh } = useAuth();
+  const { success: toastSuccess, error: toastError } = useToast();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [state, setState] = useState<LoadState>({ status: "loading" });
@@ -168,12 +170,14 @@ export function ProfilePage({ role }: { role: Role }) {
 
     if (!result.ok) {
       setError(result.message);
+      toastError(result.message);
       return;
     }
 
     setState({ status: "ready", profile: result.data });
     setForm(toFormState(result.data));
     setSuccess("Profile updated successfully.");
+    toastSuccess("Profile updated successfully.");
 
     // Refresh auth session so navbar/avatar/name update without logging out.
     await refresh();

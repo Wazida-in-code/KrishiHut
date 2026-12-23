@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import { ImagePlus, LoaderCircle, Sparkles, Trash2 } from "lucide-react";
 
 import { useAuth } from "@/components/auth-provider";
+import { useToast } from "@/components/toast";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -63,6 +64,8 @@ function tomorrowISO(): string {
 
 export default function AddBatchPage() {
   const { user } = useAuth();
+  const { success: toastSuccess, error: toastError } = useToast();
+  const isVerifiedOperator = user?.role === "operator" && user.isVerified === true;
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const [crops, setCrops] = useState<CropOption[]>([]);
@@ -205,6 +208,13 @@ export default function AddBatchPage() {
     setSubmitError(null);
     setSubmitSuccess(null);
 
+    if (!isVerifiedOperator) {
+      const msg = "Your account must be verified by an admin before you can create batches.";
+      setSubmitError(msg);
+      toastError(msg);
+      return;
+    }
+
     const nextErrors = validate();
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -230,14 +240,19 @@ export default function AddBatchPage() {
       });
       const body = (await res.json().catch(() => null)) as { success?: boolean; message?: string } | null;
       if (!res.ok || !body?.success) {
-        setSubmitError(body?.message || "Failed to create batch.");
+        const msg = body?.message || "Failed to create batch.";
+        setSubmitError(msg);
+        toastError(msg);
         return;
       }
       setSubmitSuccess("Batch created successfully.");
+      toastSuccess("Batch created successfully.");
       setForm(EMPTY);
       setErrors({});
     } catch {
-      setSubmitError("Could not reach the server. Check your connection and try again.");
+      const msg = "Could not reach the server. Check your connection and try again.";
+      setSubmitError(msg);
+      toastError(msg);
     } finally {
       setSubmitting(false);
     }
@@ -389,11 +404,18 @@ export default function AddBatchPage() {
               <p className="md:col-span-2 rounded-xl border border-[#CFE7D8] bg-[#F3FAF6] px-3 py-2 text-sm text-[#1F6A45]">{submitSuccess}</p>
             ) : null}
 
-            <div className="md:col-span-2 flex justify-end border-t border-[#EFE7E6] pt-4">
-              <Button type="submit" disabled={submitting} className="bg-[#2E8B57] text-white hover:bg-[#27764A]">
+            <div className="md:col-span-2 flex flex-col items-end gap-2 border-t border-[#EFE7E6] pt-4">
+              <Button
+                type="submit"
+                disabled={submitting || !isVerifiedOperator}
+                className="bg-[#2E8B57] text-white hover:bg-[#27764A]"
+              >
                 {submitting ? <LoaderCircle data-icon="inline-start" aria-hidden className="animate-spin" /> : null}
                 {submitting ? "Creating batch..." : "Create Batch"}
               </Button>
+              {!isVerifiedOperator ? (
+                <p className="text-xs text-[#A16207]">Available after admin verification.</p>
+              ) : null}
             </div>
           </form>
         </CardContent>

@@ -1,14 +1,15 @@
-﻿import Link from "next/link";
+﻿"use client";
+
+import Link from "next/link";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/components/auth-provider";
 import { Package } from "lucide-react";
 
-export const metadata = {
-  title: "My Batches",
-  description: "Manage your harvest batches.",
-};
-
 export default function MyBatchesPage() {
+  const { user } = useAuth();
+  const isVerified = user?.role === "operator" && user.isVerified === true;
+
   return (
     <DashboardShell
       role="operator"
@@ -34,9 +35,23 @@ export default function MyBatchesPage() {
             <p className="mt-1 max-w-sm text-xs leading-relaxed text-[#171717]/55">
               When you create a harvest batch, it will be listed here. You can then open a batch to see its orders.
             </p>
-            <Link href="/dashboard/operator/add-batch" className="mt-4 inline-flex items-center rounded-md bg-[#2E8B57] px-3 py-2 text-sm font-medium text-white hover:bg-[#27764A]">
-              Add a batch
-            </Link>
+            {isVerified ? (
+              <Link
+                href="/dashboard/operator/batches/add"
+                className="mt-4 inline-flex items-center rounded-md bg-[#2E8B57] px-3 py-2 text-sm font-medium text-white hover:bg-[#27764A]"
+              >
+                Add a batch
+              </Link>
+            ) : (
+              <div className="mt-4 flex flex-col items-center gap-2">
+                <span className="inline-flex cursor-not-allowed items-center rounded-md bg-[#2E8B57]/45 px-3 py-2 text-sm font-medium text-white">
+                  Add a batch
+                </span>
+                <p className="text-xs text-[#A16207]">
+                  You can create batches after admin verification.
+                </p>
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>

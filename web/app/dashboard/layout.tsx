@@ -14,6 +14,8 @@ import {
 } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
+import { useToast } from "@/components/toast"
+import { OperatorVerificationNotice } from "@/components/operator-verification-notice"
 import { buttonVariants } from "@/components/ui/button"
 import {
   DASHBOARD_NAV,
@@ -71,6 +73,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const { status, user, logout } = useAuth();
+  const { success } = useToast();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -127,6 +130,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 
   async function handleSignOut() {
     await logout();
+    success("Signed out successfully.");
     router.replace("/");
   }
 
@@ -374,6 +378,8 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               ) : null}
             </div>
           </div>
+
+          {user.role === "operator" && user.isVerified !== true ? <OperatorVerificationNotice /> : null}
 
           {children}
         </div>

@@ -55,6 +55,7 @@ import {
   updateAdminCrop,
   type AdminCrop,
 } from "@/lib/admin-api";
+import { useToast } from "@/components/toast";
 
 const EMPTY_FORM = {
   name: "",
@@ -119,6 +120,7 @@ function CropImage({ crop }: { crop: AdminCrop }) {
 }
 
 export function AdminCropsPanel() {
+  const { success: toastSuccess, error: toastError } = useToast();
   const [crops, setCrops] = useState<AdminCrop[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -253,12 +255,14 @@ export function AdminCropsPanel() {
 
     if (!result.ok) {
       setFormError(result.message);
+      toastError(result.message);
       return;
     }
 
     setFormOpen(false);
     setActionMessage(result.message);
     setActionError(null);
+    toastSuccess(result.message);
     refresh();
   }
 
@@ -273,10 +277,12 @@ export function AdminCropsPanel() {
     setBusyId(null);
     if (!result.ok) {
       setActionError(result.message);
+      toastError(result.message);
       return;
     }
 
     setActionMessage(result.message);
+    toastSuccess(result.message);
     refresh();
   }
 
@@ -298,6 +304,7 @@ export function AdminCropsPanel() {
 
     if (!result.ok) {
       setDeleteError(result.message);
+      toastError(result.message);
       return;
     }
 
@@ -305,6 +312,7 @@ export function AdminCropsPanel() {
     setDeleteTarget(null);
     setActionMessage(result.message);
     setActionError(null);
+    toastSuccess(result.message);
     refresh();
   }
 

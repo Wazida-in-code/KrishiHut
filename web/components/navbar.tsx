@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, CircleUser, LayoutDashboard, LogOut, Menu, X } from "lucide-react";
 
 import { useAuth } from "@/components/auth-provider";
+import { useToast } from "@/components/toast";
 import { NAV_LINKS, type NavLink } from "@/lib/nav-links";
 import { DASHBOARD_ROUTES } from "@/lib/dashboard-links";
 import { cn } from "@/lib/utils";
@@ -80,6 +81,7 @@ function RoleBadge({ role }: { role: Role }) {
  */
 export function Navbar() {
   const { status, user, logout } = useAuth();
+  const { success } = useToast();
   const pathname = usePathname();
 
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -263,7 +265,7 @@ export function Navbar() {
           role="menuitem"
           onClick={() => {
             setMenuOpen(false);
-            void logout();
+            void logout().then(() => success("Signed out successfully."));
           }}
           className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-[#171717]/80 outline-none transition-colors duration-150 hover:bg-[#FFF5F4] hover:text-[#C9423A] focus-visible:bg-[#FFF5F4]"
         >
@@ -413,7 +415,7 @@ export function Navbar() {
                   type="button"
                   onClick={() => {
                     setMobileOpen(false);
-                    void logout();
+                    void logout().then(() => success("Signed out successfully."));
                   }}
                   className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-md border border-[#171717]/10 bg-white px-3 py-2.5 text-sm font-medium text-[#171717]/75 transition-colors hover:border-[#C9423A]/20 hover:text-[#C9423A]"
                 >

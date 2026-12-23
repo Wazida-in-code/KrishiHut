@@ -21,6 +21,7 @@ import {
   verifyOperatorUser,
   type AdminUser,
 } from "@/lib/admin-api";
+import { useToast } from "@/components/toast";
 import type { Role } from "@/lib/auth-api";
 import { ROLE_LABELS } from "@/lib/dashboard-links";
 import { cn } from "@/lib/utils";
@@ -141,6 +142,7 @@ function UsersFilterTabs({
 }
 
 export function AdminUsersPanel() {
+  const { success: toastSuccess, error: toastError } = useToast();
   const { user: currentUser } = useAuth();
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [filter, setFilter] = useState<UserFilter>("all");
@@ -202,11 +204,13 @@ export function AdminUsersPanel() {
     setBusyUserId(null);
     if (!result.ok) {
       setActionError(result.message);
+      toastError(result.message);
       refresh();
       return;
     }
 
     setActionMessage(result.message);
+    toastSuccess(result.message);
     refresh();
   }
 
@@ -220,10 +224,12 @@ export function AdminUsersPanel() {
     setBusyUserId(null);
     if (!result.ok) {
       setActionError(result.message);
+      toastError(result.message);
       return;
     }
 
     setActionMessage(result.message);
+    toastSuccess(result.message);
     refresh();
   }
 
