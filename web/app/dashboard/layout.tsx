@@ -277,7 +277,35 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        <div className="min-w-0 flex-1">{children}</div>
+        <div className="min-w-0 flex-1">
+          <div className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-[#E4DAD9] bg-white/80 px-4 py-3 shadow-[0_10px_30px_-24px_rgba(23,23,23,0.35)] backdrop-blur-sm">
+            <div className="min-w-0">
+              <p className="text-[11px] font-semibold tracking-[0.14em] text-[#2E8B57] uppercase">
+                KrishiHut Dashboard
+              </p>
+              <p className="mt-0.5 truncate text-sm font-medium text-[#171717]">
+                {DASHBOARD_NAV[user.role].find((link) => link.href === pathname)?.label ?? "Dashboard"}
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="hidden text-right sm:block">
+                <p className="truncate text-sm font-medium text-[#171717]">{user.name}</p>
+                <p className="text-xs text-[#171717]/55">{ROLE_LABELS[user.role]}</p>
+              </div>
+              <div className="flex size-9 items-center justify-center overflow-hidden rounded-full border border-[#E4DAD9] bg-[#EAF5EE] text-sm font-semibold text-[#2E8B57]">
+                {user.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={user.image} alt={`${user.name} profile`} className="size-full object-cover" />
+                ) : (
+                  <span aria-hidden>{(user.name || "U").trim().charAt(0).toUpperCase()}</span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {children}
+        </div>
       </section>
     );
   }
