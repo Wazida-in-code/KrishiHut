@@ -19,6 +19,8 @@ export interface IBatch {
   minOrderKg: number;
   deliveryCharge: number;
   status: BatchStatus;
+  /** The authenticated operator who created the batch. */
+  operatorId?: ObjectId;
   operatorName: string;
   operatorEmail: string;
   farmName: string;

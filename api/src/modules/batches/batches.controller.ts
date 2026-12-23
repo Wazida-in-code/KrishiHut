@@ -49,7 +49,68 @@ const createBatch = async (req: AuthRequest, res: Response) => {
   }
 };
 
+const getMyBatches = async (req: AuthRequest, res: Response) => {
+  try {
+    const user = req.user;
+    if (!user) {
+      return res.status(401).json({ success: false, message: "Authentication required.", errors: [] });
+    }
+    if (user.role !== "operator") {
+      return res.status(403).json({ success: false, message: "Operator access required.", errors: [] });
+    }
+
+    const batches = await batchesService.loadMyBatches({ userId: user.id, email: user.email });
+    return res.json({ success: true, message: "Batches loaded.", data: batches });
+  } catch (error) {
+    const err = error as { statusCode?: number; message?: string };
+    const status = typeof err.statusCode === "number" ? err.statusCode : 500;
+    return res.status(status).json({ success: false, message: err.message || "Failed to load batches.", errors: [] });
+  }
+};
+
+const getOperatorOverview = async (req: AuthRequest, res: Response) => {
+  try {
+    const user = req.user;
+    if (!user) {
+      return res.status(401).json({ success: false, message: "Authentication required.", errors: [] });
+    }
+    if (user.role !== "operator") {
+      return res.status(403).json({ success: false, message: "Operator access required.", errors: [] });
+    }
+
+    const data = await batchesService.getOperatorOverview({ userId: user.id, email: user.email });
+    return res.json({ success: true, message: "Overview loaded.", data });
+  } catch (error) {
+    const err = error as { statusCode?: number; message?: string };
+    const status = typeof err.statusCode === "number" ? err.statusCode : 500;
+    return res.status(status).json({ success: false, message: err.message || "Failed to load overview.", errors: [] });
+  }
+};
+
+const getMyBatchOrders = async (req: AuthRequest, res: Response) => {
+  try {
+    const user = req.user;
+    if (!user) {
+      return res.status(401).json({ success: false, message: "Authentication required.", errors: [] });
+    }
+    if (user.role !== "operator") {
+      return res.status(403).json({ success: false, message: "Operator access required.", errors: [] });
+    }
+
+    const batchId = String(req.params.id || "");
+    const data = await batchesService.getMyBatchOrders({ userId: user.id, email: user.email, batchId });
+    return res.json({ success: true, message: "Batch orders loaded.", data });
+  } catch (error) {
+    const err = error as { statusCode?: number; message?: string };
+    const status = typeof err.statusCode === "number" ? err.statusCode : 500;
+    return res.status(status).json({ success: false, message: err.message || "Failed to load batch orders.", errors: [] });
+  }
+};
+
 export default {
   getAllBatch,
   createBatch,
+  getMyBatches,
+  getOperatorOverview,
+  getMyBatchOrders,
 };

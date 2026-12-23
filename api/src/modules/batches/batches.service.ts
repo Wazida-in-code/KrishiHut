@@ -1,4 +1,5 @@
 ﻿import { ObjectId } from "mongodb";
+import { db } from "../../config/db.ts";
 import { batchCollection, type IBatch } from "./batches.model.ts";
 import { cropsCollection } from "../crops/crops.model.ts";
 import { usersCollection } from "../users/users.model.ts";
@@ -72,7 +73,7 @@ async function createBatch(params: { userId: string; body: Record<string, unknow
   const operator = await usersCollection.findOne({ _id: userObjectId });
   if (!operator) throw new ServiceError(401, "Authentication required.");
 
-  const doc: Omit<IBatch, "_id"> = {
+    const doc: Omit<IBatch, "_id"> = {
     cropId: cropObjectId,
     cropName: asString((crop as Record<string, unknown>).name) || "Crop",
     category: asString((crop as Record<string, unknown>).category),
@@ -87,9 +88,13 @@ async function createBatch(params: { userId: string; body: Record<string, unknow
     minOrderKg,
     deliveryCharge,
     status: "open",
+    operatorId: userObjectId,
     operatorName: typeof operator.name === "string" ? operator.name : "",
     operatorEmail: typeof operator.email === "string" ? operator.email : "",
-    farmName: typeof (operator as Record<string, unknown>).farmName === "string" ? String((operator as Record<string, unknown>).farmName) : "",
+    farmName:
+      typeof (operator as Record<string, unknown>).farmName === "string"
+        ? String((operator as Record<string, unknown>).farmName)
+        : "",
     createdAt: new Date(),
   };
 
@@ -97,7 +102,114 @@ async function createBatch(params: { userId: string; body: Record<string, unknow
   return { _id: result.insertedId, ...doc };
 }
 
+function ownerMatch(userId: string, email: string) {
+  const or: Record<string, unknown>[] = [];
+  if (ObjectId.isValid(userId)) or.push({ operatorId: new ObjectId(userId) });
+  if (email) or.push({ operatorEmail: email });
+  // No valid identity -> match nothing.
+  if (or.length === 0) return { _id: new ObjectId("000000000000000000000000") } as Record<string, unknown>;
+  return { $or: or } as Record<string, unknown>;
+}
+
+async function loadMyBatches(params: { userId: string; email: string }) {
+  const filter = ownerMatch(params.userId, params.email);
+  return batchCollection.find(filter).sort({ createdAt: -1 }).toArray();
+}
+
+async function getOperatorOverview(params: { userId: string; email: string }) {
+  const filter = ownerMatch(params.userId, params.email);
+  const batches = (await batchCollection
+    .find(filter, {
+      projection: { _id: 1, status: 1, totalKg: 1, availableKg: 1, pricePerKg: 1, deliveryCharge: 1 },
+    })
+    .toArray()) as Array<{
+    _id: ObjectId;
+    status?: string;
+    totalKg?: number;
+    availableKg?: number;
+    pricePerKg?: number;
+  }>;
+
+  const totalBatches = batches.length;
+  const openBatches = batches.filter((b) => b.status === "open").length;
+  const batchIds = batches.map((b) => b._id);
+
+  // Orders/payments collections may not exist yet; return zeros safely.
+  let totalKgSold = 0;
+  let totalRevenueBdt = 0;
+
+  if (batchIds.length > 0) {
+    try {
+      const orders = db.collection("orders");
+      const rows = (await orders
+        .aggregate([
+          {
+            $match: {
+              batchId: { $in: batchIds },
+              $and: [
+                {
+                  $or: [
+                    { paymentStatus: { $in: ["paid", "success", "completed"] } },
+                    { status: { $in: ["confirmed", "dispatched", "delivered"] } },
+                  ],
+                },
+                { paymentStatus: { $nin: ["refund_pending"] } },
+                { status: { $nin: ["cancelled", "failed"] } },
+              ],
+            },
+          },
+          {
+            $group: {
+              _id: null,
+              totalKgSold: { $sum: { $ifNull: ["$quantityKg", { $ifNull: ["$quantity", 0] }] } },
+              totalRevenueBdt: {
+                $sum: {
+                  $ifNull: ["$totalAmountBdt", { $ifNull: ["$totalAmount", { $ifNull: ["$totalPrice", 0] }] }],
+                },
+              },
+            },
+          },
+        ])
+        .toArray()) as Array<{ totalKgSold?: number; totalRevenueBdt?: number }>;
+
+      const row = rows[0];
+      totalKgSold = typeof row?.totalKgSold === "number" ? row.totalKgSold : 0;
+      totalRevenueBdt = typeof row?.totalRevenueBdt === "number" ? row.totalRevenueBdt : 0;
+    } catch {
+      // keep zeros
+    }
+  }
+
+  return { totalBatches, openBatches, totalKgSold, totalRevenueBdt };
+}
+
+async function getMyBatchOrders(params: { userId: string; email: string; batchId: string }) {
+  if (!ObjectId.isValid(params.batchId)) throw new ServiceError(400, "Invalid batch id.");
+
+  const owner = ownerMatch(params.userId, params.email);
+  const batchObjectId = new ObjectId(params.batchId);
+  const batch = await batchCollection.findOne({ _id: batchObjectId, ...(owner as Record<string, unknown>) });
+  if (!batch) throw new ServiceError(404, "Batch not found.");
+
+  let orders: unknown[] = [];
+  try {
+    const ordersCol = db.collection("orders");
+    // Match by ObjectId batchId or string batchId for flexibility.
+    orders = await ordersCol
+      .find({ $or: [{ batchId: batchObjectId }, { batchId: params.batchId }] })
+      .sort({ createdAt: -1 })
+      .toArray();
+  } catch {
+    orders = [];
+  }
+
+  return { batch, orders };
+}
+
 export default {
   loadAllBatches,
   createBatch,
+  loadMyBatches,
+  getOperatorOverview,
+  getMyBatchOrders,
 };

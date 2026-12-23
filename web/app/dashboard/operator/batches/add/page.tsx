@@ -66,6 +66,7 @@ export default function AddBatchPage() {
   const { user } = useAuth();
   const { success: toastSuccess, error: toastError } = useToast();
   const isVerifiedOperator = user?.role === "operator" && user.isVerified === true;
+  const [farmName, setFarmName] = useState("");
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const [crops, setCrops] = useState<CropOption[]>([]);
@@ -107,6 +108,29 @@ export default function AddBatchPage() {
       }
     }
     loadCrops();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Load farm name from the authenticated operator profile (read-only display).
+  useEffect(() => {
+    let cancelled = false;
+    async function loadProfile() {
+      try {
+        const res = await fetch(`${API_URL}/api/v1/profile`, { credentials: "include" });
+        const body = (await res.json().catch(() => null)) as {
+          success?: boolean;
+          data?: { farmName?: string };
+        } | null;
+        if (!cancelled && res.ok && body?.success) {
+          setFarmName(typeof body.data?.farmName === "string" ? body.data.farmName : "");
+        }
+      } catch {
+        // Farm name is display-only; ignore fetch errors.
+      }
+    }
+    void loadProfile();
     return () => {
       cancelled = true;
     };
@@ -395,6 +419,11 @@ export default function AddBatchPage() {
             <div className="space-y-2">
               <Label htmlFor="operatorEmail">Operator email</Label>
               <Input id="operatorEmail" value={user?.email ?? ""} readOnly disabled />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="farmName">Farm name</Label>
+              <Input id="farmName" value={farmName || "—"} readOnly disabled />
             </div>
 
             {submitError ? (
