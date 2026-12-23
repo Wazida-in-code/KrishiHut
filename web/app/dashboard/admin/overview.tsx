@@ -12,7 +12,6 @@ import {
 } from "recharts";
 import {
   AlertCircle,
-  ArrowUpRight,
   Banknote,
   LoaderCircle,
   Package,

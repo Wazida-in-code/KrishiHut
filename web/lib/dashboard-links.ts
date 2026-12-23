@@ -7,7 +7,7 @@
  * a route can never be defined in two different places.
  */
 
-import { LayoutDashboard, Package, Receipt, Sprout, Users } from "lucide-react";
+import { CircleUser, LayoutDashboard, Package, Receipt, Sprout, Users } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 import type { Role } from "@/lib/auth-api";
@@ -43,6 +43,7 @@ export const DASHBOARD_NAV: Record<Role, DashboardLink[]> = {
     { label: "Users", href: "/dashboard/admin/users", icon: Users },
     { label: "Batches", href: "/dashboard/admin/batches", icon: Package },
     { label: "Transactions", href: "/dashboard/admin/transactions", icon: Receipt },
+    { label: "Profile", href: "/dashboard/admin/profile", icon: CircleUser },
   ],
   operator: [
     { label: "Operator Dashboard", href: DASHBOARD_ROUTES.operator, icon: LayoutDashboard },

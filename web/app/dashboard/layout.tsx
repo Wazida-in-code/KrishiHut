@@ -7,6 +7,7 @@ import { useEffect, useSyncExternalStore, type ReactNode } from "react"
 import {
   ArrowLeft,
   LoaderCircle,
+  LogOut,
   PanelLeftClose,
   PanelLeftOpen,
 } from "lucide-react"
@@ -68,7 +69,7 @@ function getSidebarServerSnapshot() {
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { status, user } = useAuth();
+  const { status, user, logout } = useAuth();
 
   const requiredRole = requiredRoleFor(pathname);
 
@@ -102,6 +103,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
   function handleBack() {
     if (window.history.length > 1) router.back();
     else router.replace("/");
+  }
+
+  async function handleSignOut() {
+    await logout();
+    router.replace("/");
   }
 
   let content: ReactNode;
@@ -152,7 +158,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             Collapsed, it narrows to a 4.5rem icon rail (desktop only). */}
         <aside
           className={cn(
-            "rounded-3xl bg-[#14532D] p-3 md:shrink-0 md:p-4 md:transition-[width] md:duration-200",
+            "flex flex-col rounded-3xl bg-[#14532D] p-3 md:shrink-0 md:p-4 md:transition-[width] md:duration-200",
             collapsed ? "md:w-[4.5rem]" : "md:w-56"
           )}
         >
@@ -222,7 +228,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
             </span>
           </Link>
 
-          <nav aria-label="Dashboard">
+          <nav aria-label="Dashboard" className="md:flex-1">
             <ul className="flex gap-1 overflow-x-auto pb-1 md:flex-col md:gap-1 md:overflow-visible md:pb-0">
               {DASHBOARD_NAV[user.role].map((link) => {
                 const active = pathname === link.href;
@@ -253,6 +259,22 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
               })}
             </ul>
           </nav>
+
+          <div className="mt-4 border-t border-white/15 pt-3">
+            <button
+              type="button"
+              onClick={handleSignOut}
+              title={collapsed ? "Sign out" : undefined}
+              className={cn(
+                "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-white/70 outline-none transition-colors",
+                "hover:bg-white/10 hover:text-white focus-visible:ring-3 focus-visible:ring-white/40",
+                collapsed && "md:justify-center md:gap-0 md:px-2"
+              )}
+            >
+              <LogOut aria-hidden className="size-4 shrink-0" />
+              <span className={collapsed ? "md:hidden" : undefined}>Sign out</span>
+            </button>
+          </div>
         </aside>
 
         <div className="min-w-0 flex-1">{children}</div>

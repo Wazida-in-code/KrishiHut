@@ -1,17 +1,13 @@
-"use client"
+﻿"use client"
 
 import type { ReactNode } from "react"
-import { useRouter } from "next/navigation"
-import { LogOut } from "lucide-react"
 
 import { useAuth } from "@/components/auth-provider"
-import { buttonVariants } from "@/components/ui/button"
 import { ROLE_LABELS } from "@/lib/dashboard-links"
 import type { Role } from "@/lib/auth-api"
-import { cn } from "@/lib/utils"
 
 /**
- * Page frame for a dashboard page: role label, title, description, Sign out,
+ * Page frame for a dashboard page: role label, title, description,
  * plus page content (or a placeholder when no content is provided yet).
  *
  * The session check and the role check live one level up, in
@@ -32,13 +28,7 @@ export function DashboardShell({
   headerExtra?: ReactNode;
   children?: ReactNode;
 }) {
-  const router = useRouter();
-  const { user, logout } = useAuth();
-
-  async function handleSignOut() {
-    await logout();
-    router.replace("/");
-  }
+  const { user } = useAuth();
 
   // The layout has already verified the session and the role.
   if (!user) return null;
@@ -61,18 +51,6 @@ export function DashboardShell({
 
           {headerExtra}
         </div>
-
-        <button
-          type="button"
-          onClick={handleSignOut}
-          className={cn(
-            buttonVariants({ variant: "outline" }),
-            "gap-2 border-[#E4DAD9] text-[#171717] hover:border-[#C9423A] hover:text-[#C9423A]"
-          )}
-        >
-          <LogOut aria-hidden className="size-4" />
-          Sign out
-        </button>
       </header>
 
       <div className="mt-8">

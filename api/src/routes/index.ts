@@ -5,6 +5,7 @@ import { batchesRouter } from "../modules/batches/batches.routes.ts";
 import { usersRouter } from "../modules/users/users.routes.ts";
 import { operatorsRouter } from "../modules/users/operators.routes.ts";
 import { analyticsRouter } from "../modules/analytics/analytics.routes.ts";
+import { profileRouter } from "../modules/profile/profile.routes.ts";
 
 const router = Router();
 
@@ -14,6 +15,7 @@ router.use('/availability', availabilityRouter);
 router.use('/admin/users', usersRouter);
 router.use('/admin/operators', operatorsRouter);
 router.use('/admin/analytics', analyticsRouter);
+router.use('/profile', profileRouter);
 
 
 export default router;
