@@ -298,7 +298,7 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </aside>
 
         <div className="min-w-0 flex-1">
-          <div className="mb-6 flex items-center justify-between gap-4 rounded-2xl border border-[#E4DAD9] bg-white/80 px-4 py-3 shadow-[0_10px_30px_-24px_rgba(23,23,23,0.35)] backdrop-blur-sm">
+          <div className="sticky top-0 z-30 mb-6 flex items-center justify-between gap-4 rounded-2xl border border-[#E4DAD9] bg-white/90 px-4 py-3 shadow-[0_10px_30px_-24px_rgba(23,23,23,0.35)] backdrop-blur-sm">
             <div className="min-w-0">
               <p className="text-[11px] font-semibold tracking-[0.14em] text-[#2E8B57] uppercase">
                 KrishiHut Dashboard
