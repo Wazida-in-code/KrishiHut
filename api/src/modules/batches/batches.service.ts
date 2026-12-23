@@ -113,7 +113,42 @@ function ownerMatch(userId: string, email: string) {
 
 async function loadMyBatches(params: { userId: string; email: string }) {
   const filter = ownerMatch(params.userId, params.email);
-  return batchCollection.find(filter).sort({ createdAt: -1 }).toArray();
+  const batches = await batchCollection.find(filter).sort({ createdAt: -1 }).toArray();
+
+  // Attach confirmed order count so the UI can enforce delete availability.
+  let ordersCol: ReturnType<typeof db.collection> | null = null;
+  try {
+    ordersCol = db.collection("orders");
+  } catch {
+    ordersCol = null;
+  }
+
+  const enriched = await Promise.all(
+    batches.map(async (batch) => {
+      let confirmedOrderCount = 0;
+      if (ordersCol) {
+        try {
+          confirmedOrderCount = await ordersCol.countDocuments({
+            $and: [
+              { $or: [{ batchId: batch._id }, { batchId: String(batch._id) }] },
+              {
+                $or: [
+                  { status: { $in: ["confirmed", "dispatched", "delivered"] } },
+                  { paymentStatus: { $in: ["paid", "success", "completed"] } },
+                ],
+              },
+              { status: { $nin: ["cancelled", "failed"] } },
+            ],
+          });
+        } catch {
+          confirmedOrderCount = 0;
+        }
+      }
+      return { ...batch, confirmedOrderCount };
+    }),
+  );
+
+  return enriched;
 }
 
 async function getOperatorOverview(params: { userId: string; email: string }) {
@@ -206,10 +241,213 @@ async function getMyBatchOrders(params: { userId: string; email: string; batchId
   return { batch, orders };
 }
 
+function toObjectId(id: string): ObjectId {
+  if (!ObjectId.isValid(id)) throw new ServiceError(400, "Invalid batch id.");
+  return new ObjectId(id);
+}
+
+async function findOwnedBatch(batchId: string, userId: string, email: string) {
+  const batch = await batchCollection.findOne({
+    _id: toObjectId(batchId),
+    ...(ownerMatch(userId, email) as Record<string, unknown>),
+  });
+  if (!batch) throw new ServiceError(404, "Batch not found.");
+  return batch;
+}
+
+function parseBatchInput(body: Record<string, unknown>) {
+  const cropIdRaw = asString(body.cropId);
+  const district = asString(body.district);
+  const title = asString(body.title);
+  const description = asString(body.description);
+  const image = asString(body.image);
+  const harvestDateRaw = asString(body.harvestDate);
+  const totalKg = asNumber(body.totalKg);
+  const pricePerKg = asNumber(body.pricePerKg);
+  const minOrderKg = asNumber(body.minOrderKg);
+  const deliveryCharge = asNumber(body.deliveryCharge);
+
+  if (!ObjectId.isValid(cropIdRaw)) throw new ServiceError(400, "A valid crop is required.");
+  if (!district) throw new ServiceError(400, "District is required.");
+  if (!title) throw new ServiceError(400, "Batch title is required.");
+  if (!harvestDateRaw) throw new ServiceError(400, "Harvest date is required.");
+
+  const harvestDate = new Date(harvestDateRaw);
+  if (Number.isNaN(harvestDate.getTime())) throw new ServiceError(400, "Harvest date is invalid.");
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const harvestDay = new Date(harvestDate);
+  harvestDay.setHours(0, 0, 0, 0);
+  if (harvestDay <= today) throw new ServiceError(400, "Harvest date must be a future date.");
+
+  if (!Number.isFinite(totalKg) || totalKg <= 0) throw new ServiceError(400, "Total KG must be greater than 0.");
+  if (!Number.isFinite(pricePerKg) || pricePerKg <= 0) throw new ServiceError(400, "Price per KG must be greater than 0.");
+  if (!Number.isFinite(minOrderKg) || minOrderKg <= 0) throw new ServiceError(400, "Minimum order must be greater than 0.");
+  if (minOrderKg > totalKg) throw new ServiceError(400, "Minimum order cannot be greater than total quantity.");
+  if (!Number.isFinite(deliveryCharge) || deliveryCharge < 0) throw new ServiceError(400, "Delivery charge cannot be negative.");
+
+  return { cropIdRaw, district, title, description, image, harvestDate, totalKg, pricePerKg, minOrderKg, deliveryCharge };
+}
+
+async function updateBatch(params: { batchId: string; userId: string; email: string; body: Record<string, unknown> }) {
+  const batch = await findOwnedBatch(params.batchId, params.userId, params.email);
+  if (batch.status !== "open") throw new ServiceError(400, "Only open batches can be edited.");
+
+  const input = parseBatchInput(params.body);
+  const cropObjectId = new ObjectId(input.cropIdRaw);
+  const crop = await cropsCollection.findOne({ _id: cropObjectId });
+  if (!crop) throw new ServiceError(404, "Crop not found.");
+  if (crop.isActive === false) throw new ServiceError(400, "Selected crop is not active.");
+
+  const soldKg = Number(batch.totalKg ?? 0) - Number(batch.availableKg ?? 0);
+  if (input.totalKg < soldKg) {
+    throw new ServiceError(409, "Total KG cannot be less than the quantity already sold.");
+  }
+  const nextAvailableKg = input.totalKg - soldKg;
+
+  await batchCollection.updateOne(
+    { _id: batch._id },
+    {
+      $set: {
+        cropId: cropObjectId,
+        cropName: asString((crop as Record<string, unknown>).name) || "Crop",
+        category: asString((crop as Record<string, unknown>).category),
+        title: input.title,
+        description: input.description || undefined,
+        image: input.image || undefined,
+        district: input.district,
+        harvestDate: input.harvestDate,
+        totalKg: input.totalKg,
+        availableKg: nextAvailableKg,
+        pricePerKg: input.pricePerKg,
+        minOrderKg: input.minOrderKg,
+        deliveryCharge: input.deliveryCharge,
+      },
+    },
+  );
+
+  const updated = await batchCollection.findOne({ _id: batch._id });
+  return updated;
+}
+
+async function countConfirmedOrders(batchId: ObjectId): Promise<number> {
+  try {
+    const orders = db.collection("orders");
+    return await orders.countDocuments({
+      $and: [
+        { $or: [{ batchId }, { batchId: String(batchId) }] },
+        {
+          $or: [
+            { status: { $in: ["confirmed", "dispatched", "delivered"] } },
+            { paymentStatus: { $in: ["paid", "success", "completed"] } },
+          ],
+        },
+        { status: { $nin: ["cancelled", "failed"] } },
+      ],
+    });
+  } catch {
+    return 0;
+  }
+}
+
+async function markDispatched(params: { batchId: string; userId: string; email: string }) {
+  const batch = await findOwnedBatch(params.batchId, params.userId, params.email);
+  if (batch.status !== "open") throw new ServiceError(400, "Only open batches can be marked as dispatched.");
+
+  await batchCollection.updateOne({ _id: batch._id, status: "open" }, { $set: { status: "dispatched" } });
+
+  try {
+    const orders = db.collection("orders");
+    await orders.updateMany(
+      { $or: [{ batchId: batch._id }, { batchId: String(batch._id) }], status: "confirmed" },
+      { $set: { status: "dispatched" } },
+    );
+  } catch {
+    // orders collection may not exist
+  }
+
+  return batchCollection.findOne({ _id: batch._id });
+}
+
+async function markDelivered(params: { batchId: string; userId: string; email: string }) {
+  const batch = await findOwnedBatch(params.batchId, params.userId, params.email);
+  if (batch.status !== "dispatched") throw new ServiceError(400, "Only dispatched batches can be marked as delivered.");
+
+  await batchCollection.updateOne({ _id: batch._id, status: "dispatched" }, { $set: { status: "delivered" } });
+
+  try {
+    const orders = db.collection("orders");
+    await orders.updateMany(
+      { $or: [{ batchId: batch._id }, { batchId: String(batch._id) }], status: "dispatched" },
+      { $set: { status: "delivered" } },
+    );
+  } catch {
+    // orders collection may not exist
+  }
+
+  return batchCollection.findOne({ _id: batch._id });
+}
+
+async function cancelBatch(params: { batchId: string; userId: string; email: string }) {
+  const batch = await findOwnedBatch(params.batchId, params.userId, params.email);
+  if (batch.status !== "open") throw new ServiceError(400, "Only open batches can be cancelled.");
+
+  await batchCollection.updateOne({ _id: batch._id, status: "open" }, { $set: { status: "cancelled" } });
+
+  try {
+    const orders = db.collection("orders");
+    const batchMatch = { $or: [{ batchId: batch._id }, { batchId: String(batch._id) }] };
+
+    // Confirmed + paid orders -> cancelled + refund_pending
+    await orders.updateMany(
+      {
+        ...batchMatch,
+        $or: [
+          { status: "confirmed", paymentStatus: { $in: ["paid", "success", "completed"] } },
+          { paymentStatus: { $in: ["paid", "success", "completed"] }, status: { $ne: "cancelled" } },
+        ],
+      } as Record<string, unknown>,
+      { $set: { status: "cancelled", paymentStatus: "refund_pending" } },
+    );
+
+    // Pending/unpaid and failed orders -> cancelled (payment status stays unpaid)
+    await orders.updateMany(
+      {
+        ...batchMatch,
+        status: { $in: ["pending", "failed"] },
+        paymentStatus: { $nin: ["paid", "success", "completed", "refund_pending"] },
+      } as Record<string, unknown>,
+      { $set: { status: "cancelled" } },
+    );
+  } catch {
+    // orders collection may not exist
+  }
+
+  return batchCollection.findOne({ _id: batch._id });
+}
+
+async function deleteBatch(params: { batchId: string; userId: string; email: string }) {
+  const batch = await findOwnedBatch(params.batchId, params.userId, params.email);
+  const confirmedCount = await countConfirmedOrders(batch._id);
+  if (confirmedCount > 0) {
+    throw new ServiceError(409, "This batch has confirmed orders and cannot be deleted. Cancel it instead.");
+  }
+
+  await batchCollection.deleteOne({ _id: batch._id });
+  return { deleted: true };
+}
+
 export default {
   loadAllBatches,
   createBatch,
   loadMyBatches,
   getOperatorOverview,
   getMyBatchOrders,
+  updateBatch,
+  markDispatched,
+  markDelivered,
+  cancelBatch,
+  deleteBatch,
 };
+
+

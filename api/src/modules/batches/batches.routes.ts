@@ -11,3 +11,11 @@ batchesRouter.post('/', requireAuth, batchesController.createBatch);
 batchesRouter.get('/mine', requireAuth, batchesController.getMyBatches);
 batchesRouter.get('/overview', requireAuth, batchesController.getOperatorOverview);
 batchesRouter.get('/mine/:id/orders', requireAuth, batchesController.getMyBatchOrders);
+
+// Operator actions (ownership + status rules enforced in service).
+batchesRouter.patch('/mine/:id', requireAuth, batchesController.updateBatch);
+batchesRouter.patch('/mine/:id/dispatch', requireAuth, batchesController.dispatchBatch);
+batchesRouter.patch('/mine/:id/deliver', requireAuth, batchesController.deliverBatch);
+batchesRouter.patch('/mine/:id/cancel', requireAuth, batchesController.cancelBatch);
+batchesRouter.delete('/mine/:id', requireAuth, batchesController.deleteBatch);
+
