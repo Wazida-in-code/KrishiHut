@@ -344,3 +344,69 @@ export function deleteAdminCrop(id: string): Promise<AdminCropResult> {
     "Failed to delete crop.",
   );
 }
+
+// ---------------------------------------------------------------------------
+// Admin dashboard analytics (GET /api/v1/admin/analytics)
+// ---------------------------------------------------------------------------
+
+export interface AdminAnalyticsSummary {
+  totalUsers: number;
+  totalOperators: number;
+  pendingOperators: number;
+  totalBatches: number;
+  totalRevenueBdt: number;
+}
+
+export interface AdminMonthlyOrderPoint {
+  month: string;
+  label: string;
+  orders: number;
+  revenueBdt: number;
+}
+
+export interface AdminAnalytics {
+  summary: AdminAnalyticsSummary;
+  monthlyOrders: AdminMonthlyOrderPoint[];
+}
+
+export type AdminAnalyticsResult =
+  | { ok: true; data: AdminAnalytics }
+  | { ok: false; message: string; status?: number };
+
+/** Fetches admin overview analytics (admin session required). */
+export async function getAdminAnalytics(): Promise<AdminAnalyticsResult> {
+  try {
+    const response = await fetch(`${API_URL}/api/v1/admin/analytics`, {
+      method: "GET",
+      credentials: "include",
+      cache: "no-store",
+    });
+
+    const body = (await response.json().catch(() => null)) as {
+      success?: boolean;
+      message?: string;
+      data?: AdminAnalytics;
+    } | null;
+
+    if (!response.ok || !body?.success || !body.data) {
+      return {
+        ok: false,
+        message:
+          body?.message ??
+          (response.status === 401
+            ? "Authentication required."
+            : response.status === 403
+              ? "Admin access required."
+              : "Failed to load analytics."),
+        status: response.status,
+      };
+    }
+
+    return { ok: true, data: body.data };
+  } catch {
+    return {
+      ok: false,
+      message: "Could not reach the server. Check your connection and try again.",
+    };
+  }
+}
