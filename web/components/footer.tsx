@@ -30,7 +30,7 @@ export function Footer() {
   const year = new Date().getFullYear();
 
   return (
-    <footer className="brand-surface border-t bg-background text-foreground">
+    <footer className="brand-surface border-t bg-[#EAF3EC] text-foreground">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="grid gap-10 md:grid-cols-3">
           {/* Brand + tagline */}
