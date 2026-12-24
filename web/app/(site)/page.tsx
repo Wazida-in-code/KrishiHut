@@ -3,21 +3,15 @@ import Link from "next/link"
 import {
   ArrowRight,
   BadgeCheck,
-  CreditCard,
   Leaf,
-  Scale,
+  Search,
   Sprout,
 } from "lucide-react"
 
 import { HarvestBatchShowcase } from "@/components/harvest-batch-showcase"
 import { buttonVariants } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
-
-const HIGHLIGHTS = [
-  { icon: BadgeCheck, label: "Verified farmer groups" },
-  { icon: Scale, label: "Order by the kilogram" },
-  { icon: CreditCard, label: "Pay online via SSLCommerz" },
-]
 
 export default function Page() {
   return (
@@ -59,17 +53,33 @@ export default function Page() {
               </Link>
             </div>
 
-            <ul className="flex flex-wrap gap-x-6 gap-y-3 animation-delay-300 animation-duration-700 fill-mode-both fade-in motion-safe:animate-in">
-              {HIGHLIGHTS.map(({ icon: Icon, label }) => (
-                <li
-                  key={label}
-                  className="flex items-center gap-2 text-sm text-foreground/75"
-                >
-                  <Icon aria-hidden className="size-4 shrink-0 text-[#2E8B57]" />
-                  {label}
-                </li>
-              ))}
-            </ul>
+            <form
+              action="/batches"
+              method="get"
+              className="flex w-full max-w-sm items-center gap-2 animation-delay-300 animation-duration-700 fill-mode-both fade-in motion-safe:animate-in"
+            >
+              <div className="relative w-full">
+                <Search
+                  aria-hidden
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#2E8B57]"
+                />
+                <Input
+                  type="search"
+                  name="search"
+                  placeholder="Search harvest batches..."
+                  className="h-10 rounded-lg border-[#2E8B57]/20 bg-white pl-9 text-sm focus-visible:border-[#2E8B57] focus-visible:ring-[#2E8B57]/20"
+                />
+              </div>
+              <button
+                type="submit"
+                className={cn(
+                  buttonVariants({ size: "default" }),
+                  "h-10 rounded-lg bg-[#2E8B57] px-4 text-white hover:bg-[#246F46]"
+                )}
+              >
+                Search
+              </button>
+            </form>
           </div>
 
           {/* Right: original illustration — a Bangladeshi farmer in his paddy fields.
