@@ -15,6 +15,21 @@ const getAllBatch = async (_req: Request, res: Response) => {
   res.send({ data: batches });
 };
 
+const getBatchById = async (req: Request, res: Response) => {
+  try {
+    const batch = await batchesService.loadBatchById(String(req.params.id || ""));
+    return res.json({ success: true, message: "Batch loaded.", data: batch });
+  } catch (error) {
+    const err = error as { statusCode?: number; message?: string };
+    const status = typeof err.statusCode === "number" ? err.statusCode : 500;
+    return res.status(status).json({
+      success: false,
+      message: err.message || "Failed to load batch.",
+      errors: [],
+    });
+  }
+};
+
 const createBatch = async (req: AuthRequest, res: Response) => {
   try {
     const user = req.user;
@@ -189,6 +204,7 @@ const deleteBatch = async (req: AuthRequest, res: Response) => {
 
 export default {
   getAllBatch,
+  getBatchById,
   createBatch,
   getMyBatches,
   getOperatorOverview,

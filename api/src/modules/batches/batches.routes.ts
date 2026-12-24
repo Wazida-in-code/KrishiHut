@@ -19,3 +19,6 @@ batchesRouter.patch('/mine/:id/deliver', requireAuth, batchesController.deliverB
 batchesRouter.patch('/mine/:id/cancel', requireAuth, batchesController.cancelBatch);
 batchesRouter.delete('/mine/:id', requireAuth, batchesController.deleteBatch);
 
+// Public batch detail (kept after /mine routes to avoid conflicts).
+batchesRouter.get('/:id', batchesController.getBatchById);
+

@@ -426,6 +426,42 @@ async function cancelBatch(params: { batchId: string; userId: string; email: str
   return batchCollection.findOne({ _id: batch._id });
 }
 
+async function loadBatchById(batchId: string) {
+  if (!ObjectId.isValid(batchId)) throw new ServiceError(400, "Invalid batch id.");
+
+  const batch = await batchCollection.findOne({ _id: new ObjectId(batchId) });
+  if (!batch) throw new ServiceError(404, "Batch not found.");
+
+  let operator: Record<string, unknown> | null = null;
+  if (batch.operatorId && ObjectId.isValid(String(batch.operatorId))) {
+    operator = (await usersCollection.findOne(
+      { _id: new ObjectId(String(batch.operatorId)) },
+      { projection: { name: 1, farmName: 1, district: 1, address: 1, isVerified: 1 } },
+    )) as Record<string, unknown> | null;
+  } else if (batch.operatorEmail) {
+    operator = (await usersCollection.findOne(
+      { email: batch.operatorEmail },
+      { projection: { name: 1, farmName: 1, district: 1, address: 1, isVerified: 1 } },
+    )) as Record<string, unknown> | null;
+  }
+
+  return {
+    ...batch,
+    operator: {
+      name: typeof operator?.name === "string" ? operator.name : batch.operatorName || "",
+      farmName:
+        typeof operator?.farmName === "string" ? operator.farmName : batch.farmName || "",
+      location:
+        typeof operator?.district === "string" && operator.district
+          ? operator.district
+          : typeof operator?.address === "string"
+            ? operator.address
+            : batch.district || "",
+      isVerified: operator?.isVerified === true,
+    },
+  };
+}
+
 async function deleteBatch(params: { batchId: string; userId: string; email: string }) {
   const batch = await findOwnedBatch(params.batchId, params.userId, params.email);
   const confirmedCount = await countConfirmedOrders(batch._id);
@@ -439,6 +475,7 @@ async function deleteBatch(params: { batchId: string; userId: string; email: str
 
 export default {
   loadAllBatches,
+  loadBatchById,
   createBatch,
   loadMyBatches,
   getOperatorOverview,
