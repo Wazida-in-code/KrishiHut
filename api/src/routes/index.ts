@@ -6,11 +6,13 @@ import { usersRouter } from "../modules/users/users.routes.ts";
 import { operatorsRouter } from "../modules/users/operators.routes.ts";
 import { analyticsRouter } from "../modules/analytics/analytics.routes.ts";
 import { profileRouter } from "../modules/profile/profile.routes.ts";
+import { paymentRouter } from "../modules/payment/payment.route.ts";
 
 const router = Router();
 
 router.use('/batches', batchesRouter)
 router.use('/crops', cropsRouter);
+router.use('/payments', paymentRouter)
 router.use('/availability', availabilityRouter);
 router.use('/admin/users', usersRouter);
 router.use('/admin/operators', operatorsRouter);
