@@ -9,6 +9,7 @@ import {
   Sprout,
 } from "lucide-react"
 
+import { HarvestBatchShowcase } from "@/components/harvest-batch-showcase"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
@@ -20,95 +21,99 @@ const HIGHLIGHTS = [
 
 export default function Page() {
   return (
-    <section className="brand-surface bg-background text-foreground">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:grid-cols-2 md:gap-14 md:py-24">
-        {/* Left: headline, description, calls to action */}
-        <div className="flex flex-col items-start gap-6">
-          <h1 className="text-4xl leading-[1.08] font-bold tracking-tight text-balance animation-duration-700 fill-mode-both fade-in motion-safe:animate-in sm:text-5xl lg:text-6xl">
-            Pre-order the harvest, straight from the farm.
-          </h1>
+    <>
+      <section className="brand-surface bg-background text-foreground">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 md:grid-cols-2 md:gap-14 md:py-24">
+          {/* Left: headline, description, calls to action */}
+          <div className="flex flex-col items-start gap-6">
+            <h1 className="text-4xl leading-[1.08] font-bold tracking-tight text-balance animation-duration-700 fill-mode-both fade-in motion-safe:animate-in sm:text-5xl lg:text-6xl">
+              Pre-order the harvest, straight from the farm.
+            </h1>
 
-          <p className="max-w-xl text-base leading-relaxed text-foreground/75 animation-delay-100 animation-duration-700 fill-mode-both fade-in motion-safe:animate-in sm:text-lg">
-            KrishiHut connects verified farmer groups with buyers across
-            Bangladesh. Browse upcoming harvest batches, reserve your quantity
-            in kilograms, and pay online — before the crop is even harvested.
-          </p>
+            <p className="max-w-xl text-base leading-relaxed text-foreground/75 animation-delay-100 animation-duration-700 fill-mode-both fade-in motion-safe:animate-in sm:text-lg">
+              KrishiHut connects verified farmer groups with buyers across
+              Bangladesh. Browse upcoming harvest batches, reserve your quantity
+              in kilograms, and pay online — before the crop is even harvested.
+            </p>
 
-          <div className="flex flex-wrap gap-3 animation-delay-200 animation-duration-700 fill-mode-both fade-in motion-safe:animate-in">
-            <Link
-              href="/batches"
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "h-12 gap-2 bg-[#2C8351] px-6 text-base text-white hover:bg-[#256F46]"
-              )}
-            >
-              Explore Harvest Batches
-              <ArrowRight aria-hidden className="size-4" />
-            </Link>
-
-            <Link
-              href="/register"
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "h-12 border-foreground/40 bg-transparent px-6 text-base text-foreground hover:bg-foreground/5"
-              )}
-            >
-              Get Started
-            </Link>
-          </div>
-
-          <ul className="flex flex-wrap gap-x-6 gap-y-3 animation-delay-300 animation-duration-700 fill-mode-both fade-in motion-safe:animate-in">
-            {HIGHLIGHTS.map(({ icon: Icon, label }) => (
-              <li
-                key={label}
-                className="flex items-center gap-2 text-sm text-foreground/75"
+            <div className="flex flex-wrap gap-3 animation-delay-200 animation-duration-700 fill-mode-both fade-in motion-safe:animate-in">
+              <Link
+                href="/batches"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "h-12 gap-2 bg-[#2C8351] px-6 text-base text-white hover:bg-[#256F46]"
+                )}
               >
-                <Icon aria-hidden className="size-4 shrink-0 text-[#2E8B57]" />
-                {label}
-              </li>
-            ))}
-          </ul>
-        </div>
+                Explore Harvest Batches
+                <ArrowRight aria-hidden className="size-4" />
+              </Link>
 
-        {/* Right: original illustration — a Bangladeshi farmer in his paddy fields.
-            Transparent SVG so the artwork blends straight into the cream hero. */}
-        <div className="relative mx-auto w-full animation-delay-150 animation-duration-700 fill-mode-both fade-in slide-in-from-bottom-6 motion-safe:animate-in">
-          <Image
-            src="/farmer-illustration.svg"
-            alt="A smiling Bangladeshi farmer in a lungi and straw hat, holding a basket of freshly harvested vegetables, standing in green paddy fields beside his village home."
-            width={640}
-            height={620}
-            preload
-            className="h-auto w-full"
-          />
+              <Link
+                href="/register"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "h-12 border-foreground/40 bg-transparent px-6 text-base text-foreground hover:bg-foreground/5"
+                )}
+              >
+                Get Started
+              </Link>
+            </div>
 
-          {/* Floating accent: fresh harvest */}
-          <div className="absolute top-[7%] left-0 flex items-center gap-2 rounded-2xl bg-white px-3 py-2 shadow-[0_12px_30px_-14px_rgba(23,23,23,0.45)] ring-1 ring-black/5 animation-delay-450 animation-duration-700 fill-mode-both fade-in motion-safe:animate-in">
-            <Sprout aria-hidden className="size-4 text-[#2E8B57]" />
-            <span className="text-sm font-semibold text-[#171717]">
-              Fresh Harvest
-            </span>
+            <ul className="flex flex-wrap gap-x-6 gap-y-3 animation-delay-300 animation-duration-700 fill-mode-both fade-in motion-safe:animate-in">
+              {HIGHLIGHTS.map(({ icon: Icon, label }) => (
+                <li
+                  key={label}
+                  className="flex items-center gap-2 text-sm text-foreground/75"
+                >
+                  <Icon aria-hidden className="size-4 shrink-0 text-[#2E8B57]" />
+                  {label}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* Floating accent: verified farmer */}
-          <div className="absolute top-[50%] right-0 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 shadow-[0_12px_30px_-14px_rgba(23,23,23,0.45)] ring-1 ring-black/5 animation-delay-600 animation-duration-700 fill-mode-both fade-in motion-safe:animate-in">
-            <BadgeCheck aria-hidden className="size-4 text-[#2E8B57]" />
-            <span className="text-xs font-semibold text-[#171717]">
-              Verified Farmer
-            </span>
-          </div>
+          {/* Right: original illustration — a Bangladeshi farmer in his paddy fields.
+              Transparent SVG so the artwork blends straight into the cream hero. */}
+          <div className="relative mx-auto w-full animation-delay-150 animation-duration-700 fill-mode-both fade-in slide-in-from-bottom-6 motion-safe:animate-in">
+            <Image
+              src="/farmer-illustration.svg"
+              alt="A smiling Bangladeshi farmer in a lungi and straw hat, holding a basket of freshly harvested vegetables, standing in green paddy fields beside his village home."
+              width={640}
+              height={620}
+              preload
+              className="h-auto w-full"
+            />
 
-          {/* A couple of drifting leaves */}
-          <Leaf
-            aria-hidden
-            className="absolute top-[14%] right-[6%] size-5 text-[#2E8B57] opacity-70 ease-in-out animation-duration-3000 direction-alternate fill-mode-both repeat-infinite slide-in-from-bottom-2 motion-safe:animate-in"
-          />
-          <Leaf
-            aria-hidden
-            className="absolute top-[36%] left-[5%] size-4 text-[#2E8B57] opacity-60 ease-in-out animation-delay-400 animation-duration-3600 direction-alternate fill-mode-both repeat-infinite slide-in-from-bottom-2 motion-safe:animate-in"
-          />
+            {/* Floating accent: fresh harvest */}
+            <div className="absolute top-[7%] left-0 flex items-center gap-2 rounded-2xl bg-white px-3 py-2 shadow-[0_12px_30px_-14px_rgba(23,23,23,0.45)] ring-1 ring-black/5 animation-delay-450 animation-duration-700 fill-mode-both fade-in motion-safe:animate-in">
+              <Sprout aria-hidden className="size-4 text-[#2E8B57]" />
+              <span className="text-sm font-semibold text-[#171717]">
+                Fresh Harvest
+              </span>
+            </div>
+
+            {/* Floating accent: verified farmer */}
+            <div className="absolute top-[50%] right-0 flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 shadow-[0_12px_30px_-14px_rgba(23,23,23,0.45)] ring-1 ring-black/5 animation-delay-600 animation-duration-700 fill-mode-both fade-in motion-safe:animate-in">
+              <BadgeCheck aria-hidden className="size-4 text-[#2E8B57]" />
+              <span className="text-xs font-semibold text-[#171717]">
+                Verified Farmer
+              </span>
+            </div>
+
+            {/* A couple of drifting leaves */}
+            <Leaf
+              aria-hidden
+              className="absolute top-[14%] right-[6%] size-5 text-[#2E8B57] opacity-70 ease-in-out animation-duration-3000 direction-alternate fill-mode-both repeat-infinite slide-in-from-bottom-2 motion-safe:animate-in"
+            />
+            <Leaf
+              aria-hidden
+              className="absolute top-[36%] left-[5%] size-4 text-[#2E8B57] opacity-60 ease-in-out animation-delay-400 animation-duration-3600 direction-alternate fill-mode-both repeat-infinite slide-in-from-bottom-2 motion-safe:animate-in"
+            />
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <HarvestBatchShowcase />
+    </>
   )
 }
