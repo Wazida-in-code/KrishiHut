@@ -7,11 +7,13 @@ import { operatorsRouter } from "../modules/users/operators.routes.ts";
 import { analyticsRouter } from "../modules/analytics/analytics.routes.ts";
 import { profileRouter } from "../modules/profile/profile.routes.ts";
 import { paymentRouter } from "../modules/payment/payment.route.ts";
+import { ordersRouter } from "../modules/orders/orders.routes.ts";
 
 const router = Router();
 
 router.use('/batches', batchesRouter)
 router.use('/crops', cropsRouter);
+router.use('/orders', ordersRouter);
 router.use('/payments', paymentRouter)
 router.use('/availability', availabilityRouter);
 router.use('/admin/users', usersRouter);
