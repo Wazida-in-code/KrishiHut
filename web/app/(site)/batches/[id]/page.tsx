@@ -1,7 +1,7 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -131,6 +131,7 @@ function DetailSkeleton() {
 export default function BatchDetailsPage() {
   const params = useParams<{ id: string }>();
   const id = typeof params?.id === "string" ? params.id : "";
+  const router = useRouter();
   const { status: authStatus, user } = useAuth();
 
   const [batch, setBatch] = useState<BatchDetail | null>(null);
@@ -203,7 +204,7 @@ export default function BatchDetailsPage() {
     }
 
     if (authStatus !== "authenticated" || !user) {
-      window.location.href = "/login";
+      router.push("/login");
       return;
     }
     if (user.role !== "user") {
@@ -364,13 +365,28 @@ export default function BatchDetailsPage() {
                 </div>
 
                 {canOrder ? (
-                  <Button
-                    type="button"
-                    onClick={handlePreOrder}
-                    className="mt-5 h-11 w-full rounded-xl bg-[#2E8B57] text-base text-white hover:bg-[#246F46]"
-                  >
-                    Pre-order This Harvest
-                  </Button>
+                  user?.role === "admin" || user?.role === "operator" ? (
+                    <div className="mt-5">
+                      <Button
+                        type="button"
+                        disabled
+                        className="h-11 w-full rounded-xl bg-[#2E8B57] text-base text-white disabled:opacity-50"
+                      >
+                        Pre-order This Harvest
+                      </Button>
+                      <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                        Only buyer accounts can place pre-orders.
+                      </p>
+                    </div>
+                  ) : (
+                    <Button
+                      type="button"
+                      onClick={handlePreOrder}
+                      className="mt-5 h-11 w-full rounded-xl bg-[#2E8B57] text-base text-white hover:bg-[#246F46]"
+                    >
+                      Pre-order This Harvest
+                    </Button>
+                  )
                 ) : (
                   <div className="mt-5">
                     <Button
