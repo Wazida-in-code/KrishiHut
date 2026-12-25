@@ -1,6 +1,7 @@
 import { Router } from "express";
 import SSLCommerzPayment from 'sslcommerz-lts'
 import 'dotenv/config'
+import { randomBytes } from "node:crypto";
 import paymentController from "./payment.controller.ts";
 
 export const paymentRouter = Router();
@@ -11,7 +12,7 @@ paymentRouter.get('/init', (req, res) =>{
     const data = {
         total_amount: 100,
         currency: 'BDT',
-        tran_id: 'REF123', // use unique tran_id for each api call
+        tran_id: `KH-${Date.now()}-${randomBytes(4).toString("hex").toUpperCase()}`, // unique tran_id for each api call
         success_url: 'http://localhost:3030/success',
         fail_url: 'http://localhost:3030/fail',
         cancel_url: 'http://localhost:3030/cancel',

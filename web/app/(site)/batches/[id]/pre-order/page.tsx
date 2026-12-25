@@ -290,6 +290,7 @@ export default function PreOrderPage() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    console.log("Pay Now clicked");
     if (submittingRef.current || submitting) return; // no duplicate submissions
 
     const nextErrors = validate();
@@ -325,8 +326,28 @@ export default function PreOrderPage() {
         return;
       }
 
-      setCreatedOrder(body.data);
+      const order = body.data;
       toastSuccess(body.message || "Pre-order placed successfully.");
+
+      // Continue to the existing payment init endpoint (server-side, no refactor).
+      try {
+        const payRes = await fetch(`${API_URL}/api/v1/payments/init`, {
+          credentials: "include",
+        });
+        const payBody = (await payRes.json().catch(() => null)) as
+          | { success?: boolean; url?: string }
+          | null;
+
+        if (payRes.ok && payBody?.success && payBody.url) {
+          window.location.href = payBody.url;
+          return;
+        }
+        console.log(payBody);
+      } catch {
+        // Payment init failed; show the created-order confirmation instead.
+      }
+
+      setCreatedOrder(order);
     } catch {
       setServerMessage("Could not reach the server. Check your connection and try again.");
     } finally {
@@ -782,7 +803,7 @@ export default function PreOrderPage() {
                   ) : (
                     <>
                       <ShoppingBasket className="size-4" aria-hidden />
-                      Place Pre-order
+                      Pay Now 
                     </>
                   )}
                 </Button>
