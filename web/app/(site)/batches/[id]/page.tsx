@@ -211,7 +211,8 @@ export default function BatchDetailsPage() {
       setOrderNote("Only buyer accounts can place pre-orders.");
       return;
     }
-    setOrderNote("Online pre-order checkout is not available in this build yet. Please check back soon.");
+    // Pre-order form page — it reuses this batch's data via the batch API.
+    router.push(`/batches/${encodeURIComponent(id)}/pre-order`);
   }
 
   if (loading) {

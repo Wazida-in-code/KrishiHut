@@ -162,6 +162,29 @@
     --primary-foreground: oklch(0.985 0 0);
 }
 
+/*
+ * Pre-order surface: the batch + pre-order pages draw fixed light colours
+ * (#F6EDEE, white cards, #FBF8F7 inputs) in both themes, so the ink tokens
+ * used inside them are pinned to dark values here — otherwise `.dark` turns
+ * `--card-foreground` near-white and typed input text becomes white on white.
+ */
+.preorder-surface {
+    --background: #f6edee;
+    --foreground: oklch(0.145 0 0);
+    --card: #ffffff;
+    --card-foreground: oklch(0.145 0 0);
+    --muted: #ece3e4;
+    --muted-foreground: oklch(0.556 0 0);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --popover: #ffffff;
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    color-scheme: light;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
