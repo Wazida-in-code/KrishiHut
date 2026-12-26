@@ -39,6 +39,64 @@ function generateTranId(): string {
  * Saves a new pre-order with status 'pending' and paymentStatus 'unpaid'
  * (docs/05 §3.4, docs/07 §6). No payment gateway call and no stock deduction.
  */
+export interface MyOrderListItem {
+  _id: ObjectId;
+  batchId: ObjectId;
+  batchTitle: unknown;
+  cropName: unknown;
+  image?: unknown;
+  harvestDate: unknown;
+  farmName: string;
+  quantityKg: number;
+  totalAmount: number;
+  status: IOrder["status"];
+  paymentStatus: IOrder["paymentStatus"];
+  createdAt: Date;
+  season?: string;
+}
+
+/** Returns the logged-in buyer's own orders (docs/06 §6.1). */
+export async function listMyOrders(user: OrderUser): Promise<MyOrderListItem[]> {
+  const email = asString(user.email).toLowerCase();
+  if (!email) {
+    throw new ServiceError(401, "Authentication required.");
+  }
+
+  await ensureOrderIndexes();
+
+  const orders = await ordersCollection
+    .aggregate<MyOrderListItem>([
+      { $match: { buyerEmail: email } },
+      { $sort: { createdAt: -1 } },
+      {
+        $lookup: {
+          from: "batches",
+          localField: "batchId",
+          foreignField: "_id",
+          as: "batch",
+        },
+      },
+      { $addFields: { season: { $ifNull: [{ $arrayElemAt: ["$batch.category", 0] }, ""] } } },
+      {
+        $project: {
+          batch: 0,
+          operatorEmail: 0,
+          buyerName: 0,
+          buyerEmail: 0,
+          buyerPhone: 0,
+          deliveryAddress: 0,
+          deliveryDistrict: 0,
+          pricePerKg: 0,
+          deliveryCharge: 0,
+          tranId: 0,
+        },
+      },
+    ])
+    .toArray();
+
+  return orders;
+}
+
 export async function createOrder(params: {
   user: OrderUser;
   body: Record<string, unknown>;
