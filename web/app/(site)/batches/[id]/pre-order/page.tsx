@@ -332,7 +332,23 @@ export default function PreOrderPage() {
       // Continue to the existing payment init endpoint (server-side, no refactor).
       try {
         const payRes = await fetch(`${API_URL}/api/v1/payments/init`, {
+          method: "POST",
           credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderId: order._id,
+            batchId: id,
+            tranId: order.tranId,
+            valId: "",
+            amount: order.totalAmount,
+            currency: "BDT",
+            status: "",
+            cardType: "",
+            buyerEmail: user?.email ?? "",
+            operatorEmail: "",
+            cropName: batch?.cropName ?? "",
+            createdAt: new Date().toISOString(),
+          }),
         });
         const payBody = (await payRes.json().catch(() => null)) as
           | { success?: boolean; url?: string }
