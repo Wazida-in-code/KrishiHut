@@ -153,21 +153,32 @@ async function loadMyBatches(params: { userId: string; email: string }) {
 
 async function getOperatorOverview(params: { userId: string; email: string }) {
   const filter = ownerMatch(params.userId, params.email);
-  const batches = (await batchCollection
-    .find(filter, {
-      projection: { _id: 1, status: 1, totalKg: 1, availableKg: 1, pricePerKg: 1, deliveryCharge: 1 },
-    })
+
+  // Overview numbers come from MongoDB aggregation pipelines ($match, $group, $sum).
+  const batchStats = (await batchCollection
+    .aggregate([
+      { $match: filter },
+      {
+        $group: {
+          _id: null,
+          totalBatches: { $sum: 1 },
+          openBatches: {
+            $sum: { $cond: [{ $eq: ["$status", "open"] }, 1, 0] },
+          },
+          batchIds: { $push: "$_id" },
+        },
+      },
+    ])
     .toArray()) as Array<{
-    _id: ObjectId;
-    status?: string;
-    totalKg?: number;
-    availableKg?: number;
-    pricePerKg?: number;
+    totalBatches?: number;
+    openBatches?: number;
+    batchIds?: ObjectId[];
   }>;
 
-  const totalBatches = batches.length;
-  const openBatches = batches.filter((b) => b.status === "open").length;
-  const batchIds = batches.map((b) => b._id);
+  const stats = batchStats[0];
+  const totalBatches = typeof stats?.totalBatches === "number" ? stats.totalBatches : 0;
+  const openBatches = typeof stats?.openBatches === "number" ? stats.openBatches : 0;
+  const batchIds = Array.isArray(stats?.batchIds) ? stats.batchIds : [];
 
   // Orders/payments collections may not exist yet; return zeros safely.
   let totalKgSold = 0;

@@ -158,23 +158,87 @@ async function getMonthlyOrders(): Promise<MonthlyOrderPoint[]> {
   }
 }
 
+/**
+ * Overview counts for the admin dashboard.
+ * Uses MongoDB aggregation pipelines ($match, $group, $sum) as required.
+ */
+async function getUserOverviewCounts(): Promise<{
+  totalUsers: number;
+  totalOperators: number;
+  pendingOperators: number;
+}> {
+  const rows = (await usersCollection
+    .aggregate([
+      { $match: { role: { $in: ["user", "operator"] } } },
+      {
+        $group: {
+          _id: null,
+          totalUsers: {
+            $sum: { $cond: [{ $eq: ["$role", "user"] }, 1, 0] },
+          },
+          totalOperators: {
+            $sum: { $cond: [{ $eq: ["$role", "operator"] }, 1, 0] },
+          },
+          pendingOperators: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ["$role", "operator"] },
+                    { $ne: ["$isVerified", true] },
+                  ],
+                },
+                1,
+                0,
+              ],
+            },
+          },
+        },
+      },
+    ])
+    .toArray()) as Array<{
+    totalUsers?: number;
+    totalOperators?: number;
+    pendingOperators?: number;
+  }>;
+
+  const row = rows[0];
+  return {
+    totalUsers: typeof row?.totalUsers === "number" ? row.totalUsers : 0,
+    totalOperators: typeof row?.totalOperators === "number" ? row.totalOperators : 0,
+    pendingOperators:
+      typeof row?.pendingOperators === "number" ? row.pendingOperators : 0,
+  };
+}
+
+/**
+ * Total harvest batches on the platform.
+ * Uses MongoDB aggregation pipeline ($group, $sum).
+ */
+async function getTotalBatchesCount(): Promise<number> {
+  const rows = (await batchCollection
+    .aggregate([{ $group: { _id: null, total: { $sum: 1 } } }])
+    .toArray()) as Array<{ total?: number }>;
+
+  const total = rows[0]?.total;
+  return typeof total === "number" ? total : 0;
+}
+
 /** Admin dashboard overview analytics (real MongoDB aggregation). */
 export async function getAdminAnalytics(): Promise<AdminAnalytics> {
-  const [totalUsers, totalOperators, pendingOperators, totalBatches, totalRevenueBdt, monthlyOrders] =
+  const [userCounts, totalBatches, totalRevenueBdt, monthlyOrders] =
     await Promise.all([
-      usersCollection.countDocuments({ role: "user" }),
-      usersCollection.countDocuments({ role: "operator" }),
-      usersCollection.countDocuments({ role: "operator", isVerified: { $ne: true } }),
-      batchCollection.countDocuments({}),
+      getUserOverviewCounts(),
+      getTotalBatchesCount(),
       getTotalRevenueBdt(),
       getMonthlyOrders(),
     ]);
 
   return {
     summary: {
-      totalUsers,
-      totalOperators,
-      pendingOperators,
+      totalUsers: userCounts.totalUsers,
+      totalOperators: userCounts.totalOperators,
+      pendingOperators: userCounts.pendingOperators,
       totalBatches,
       totalRevenueBdt,
     },
