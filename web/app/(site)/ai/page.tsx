@@ -22,32 +22,69 @@ const initialMessages: ChatMessage[] = [
   {
     id: 1,
     role: "assistant",
-    text: "Namaste! I am your KrishiHut farming assistant. Ask me about crops, harvest batches, or how pre-orders work.",
+    text: "Assalamualikum! I am your KrishiHut farming assistant. Ask me about crops, harvest batches, or how pre-orders work.",
   },
 ];
 
-function makeReply(): string {
-  return "Thanks for your message. The chat backend is not connected yet, but your question will be answered here soon.";
-}
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
 export default function AiChatPage() {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [input, setInput] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function sendMessage(text: string) {
+  async function sendMessage(text: string) {
     const trimmed = text.trim();
-    if (!trimmed) return;
+    if (!trimmed || loading) return;
 
     const userMessage: ChatMessage = { id: Date.now(), role: "user", text: trimmed };
-    const assistantMessage: ChatMessage = { id: Date.now() + 1, role: "assistant", text: makeReply() };
-
-    setMessages((prev) => [...prev, userMessage, assistantMessage]);
+    setMessages((prev) => [...prev, userMessage]);
     setInput("");
+    setLoading(true);
+
+    try {
+      const response = await fetch(`${API_URL}/api/v1/chats`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ text: trimmed }),
+      });
+
+      const body = (await response.json().catch(() => null)) as
+        | { success?: boolean; message?: string; data?: { reply?: string } }
+        | null;
+
+      let replyText = "Sorry, I could not get a reply right now.";
+
+      if (response.status === 401) {
+        replyText = "Please log in to chat.";
+      } else if (response.ok && body?.data?.reply) {
+        replyText = body.data.reply;
+      } else if (body?.message) {
+        replyText = body.message;
+      }
+
+      setMessages((prev) => [
+        ...prev,
+        { id: Date.now() + 1, role: "assistant", text: replyText },
+      ]);
+    } catch {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          role: "assistant",
+          text: "Could not reach the server. Please try again.",
+        },
+      ]);
+    } finally {
+      setLoading(false);
+    }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    sendMessage(input);
+    void sendMessage(input);
   }
 
   return (
@@ -106,8 +143,9 @@ export default function AiChatPage() {
                   <button
                     key={suggestion}
                     type="button"
-                    onClick={() => sendMessage(suggestion)}
-                    className="rounded-2xl border border-[#E6E1D8] bg-[#FBFAF6] px-4 py-3 text-left text-sm text-[#314033] transition-colors hover:border-[#9FC9AE] hover:bg-[#F1F8F3]"
+                    onClick={() => void sendMessage(suggestion)}
+                    disabled={loading}
+                    className="rounded-2xl border border-[#E6E1D8] bg-[#FBFAF6] px-4 py-3 text-left text-sm text-[#314033] transition-colors hover:border-[#9FC9AE] hover:bg-[#F1F8F3] disabled:opacity-60"
                   >
                     {suggestion}
                   </button>
@@ -127,7 +165,7 @@ export default function AiChatPage() {
               </div>
               <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-[#ECF7EF] px-3 py-1 text-[11px] font-medium text-[#2E7A50]">
                 <span className="size-1.5 rounded-full bg-[#3AA565]" />
-                Online
+                {loading ? "Thinking..." : "Online"}
               </span>
             </div>
 
@@ -170,6 +208,9 @@ export default function AiChatPage() {
                   </div>
                 );
               })}
+              {loading ? (
+                <p className="text-xs text-[#6D7A6D]">Assistant is typing...</p>
+              ) : null}
             </div>
 
             <form onSubmit={handleSubmit} className="border-t border-[#E7ECE4] bg-white p-4 sm:p-5">
@@ -187,14 +228,15 @@ export default function AiChatPage() {
                 />
                 <Button
                   type="submit"
+                  disabled={loading}
                   className="h-[56px] gap-2 rounded-2xl bg-[#2E8B57] px-5 text-white hover:bg-[#256F46]"
                 >
                   <Send aria-hidden className="size-4" />
-                  Send
+                  {loading ? "Sending..." : "Send"}
                 </Button>
               </div>
               <p className="mt-2 text-[11px] text-[#6D7A6D]">
-                Demo UI only. Connect this form to the chat API later.
+                Please log in to use chat. Replies are generated from the server.
               </p>
             </form>
           </div>
