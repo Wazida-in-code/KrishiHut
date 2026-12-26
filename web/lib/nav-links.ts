@@ -7,7 +7,7 @@
  * FR-048 (docs/02): the AI Assistant link is shown only once the page exists.
  * Flip this to true after creating the AI page.
  */
-export const AI_PAGE_EXISTS = false;
+export const AI_PAGE_EXISTS = true;
 
 export interface NavLink {
   label: string;
