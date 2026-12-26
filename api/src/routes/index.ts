@@ -8,6 +8,7 @@ import { analyticsRouter } from "../modules/analytics/analytics.routes.ts";
 import { profileRouter } from "../modules/profile/profile.routes.ts";
 import { paymentRouter } from "../modules/payment/payment.route.ts";
 import { ordersRouter } from "../modules/orders/orders.routes.ts";
+import { chatRouter } from "../modules/chat/chat.routes.ts";
 
 const router = Router();
 
@@ -20,6 +21,7 @@ router.use('/admin/users', usersRouter);
 router.use('/admin/operators', operatorsRouter);
 router.use('/admin/analytics', analyticsRouter);
 router.use('/profile', profileRouter);
+router.use('/chats', chatRouter);
 
 
 export default router;
