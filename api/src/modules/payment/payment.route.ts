@@ -10,6 +10,46 @@ export const paymentRouter = Router();
 
 paymentRouter.get('/', paymentController.getAllPayments)
 
+// Browser redirects from SSLCommerz (no payment-state writes here).
+paymentRouter.post('/success', async(req, res) => {
+  console.log('success on server', req.body);
+  const tranId = req.body?.tran_id;
+  const q = tranId ? `?tran_id=${encodeURIComponent(String(tranId))}` : '';
+  const {val_id} = req.body
+  const validationData = {
+    val_id
+  }
+  const validationRes = await getSSLCz().validate(validationData)
+  console.log("after validation: ", validationRes);
+  if(validationRes.status === 'VALID' || validationRes.status === 'VALIDATED'){
+    // update payment status
+  }
+  return res.redirect(`${process.env.CLIENT_HOST_URL || 'http://localhost:3000'}/payment/success${q}`);
+});
+
+paymentRouter.post('/fail', (req, res) => {
+  console.log('fail on server', req.body);
+  const tranId = req.body?.tran_id;
+  const q = tranId ? `?tran_id=${encodeURIComponent(String(tranId))}` : '';
+  return res.redirect(`${process.env.CLIENT_HOST_URL || 'http://localhost:3000'}/payment/fail${q}`);
+});
+
+paymentRouter.post('/cancel', (req, res) => {
+  console.log('cancel on server', req.body);
+  const tranId = req.body?.tran_id;
+  const q = tranId ? `?tran_id=${encodeURIComponent(String(tranId))}` : '';
+  return res.redirect(`${process.env.CLIENT_HOST_URL || 'http://localhost:3000'}/payment/cancel${q}`);
+});
+
+const getSSLCz = ()=>{
+     const sslcz = new SSLCommerzPayment(
+            process.env.SSLCOMMERZ_STORE_ID,
+            process.env.SSLCOMMERZ_STORE_PASS,
+            process.env.SSLCOMMERZ_STORE_IS_LIVE === 'true');
+
+            return sslcz;
+}
+
 paymentRouter.post('/init', async (req, res) => {
     try {
         const paymentData = req.body;
@@ -34,10 +74,10 @@ paymentRouter.post('/init', async (req, res) => {
             total_amount,
             currency: 'BDT',
             tran_id,
-            success_url: 'http://localhost:3000/payment/success',
-            fail_url: 'http://localhost:3000/payment/fail',
-            cancel_url: 'http://localhost:3000/payment/cancel',
-            ipn_url: 'http://localhost:5000/api/v1/payments/ipn',
+            success_url: `${process.env.SERVER_HOST_URL || 'http://localhost:5000'}/api/v1/payments/success`,
+            fail_url: `${process.env.SERVER_HOST_URL || 'http://localhost:5000'}/api/v1/payments/fail`,
+            cancel_url: `${process.env.SERVER_HOST_URL || 'http://localhost:5000'}/api/v1/payments/cancel`,
+            ipn_url: `${process.env.SERVER_HOST_URL || 'http://localhost:5000'}/api/v1/payments/ipn`,
             shipping_method: 'Courier',
             product_name: String(order.cropName || 'Harvest Pre-order'),
             product_category: 'Agriculture',
@@ -61,12 +101,8 @@ paymentRouter.post('/init', async (req, res) => {
             ship_country: 'Bangladesh',
         };
 
-        const sslcz = new SSLCommerzPayment(
-            process.env.SSLCOMMERZ_STORE_ID,
-            process.env.SSLCOMMERZ_STORE_PASS,
-            process.env.SSLCOMMERZ_STORE_IS_LIVE === 'true');
 
-        const apiResponse = await sslcz.init(data);
+        const apiResponse = await getSSLCz().init(data);
         // Redirect the user to payment gateway
         const GatewayPageURL = apiResponse.GatewayPageURL;
         console.log('Redirecting to: ', GatewayPageURL);

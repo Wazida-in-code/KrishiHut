@@ -8,8 +8,9 @@ import router from './routes/index.ts';
 
 const app: Express = express();
 
-// JSON bodies — required by POST endpoints such as registration.
-// 5 mb so crop image uploads (stored as data URLs) fit; normal requests are far smaller.
+// Parse URL-encoded bodies (as sent by HTML forms)
+app.use(express.urlencoded({ extended: true }));
+
 app.use(express.json({ limit: '5mb' }));
 
 // Only the configured frontend origin may call the API (docs/08 §9).
