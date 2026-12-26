@@ -48,9 +48,15 @@ export interface MyOrderListItem {
   harvestDate: unknown;
   farmName: string;
   quantityKg: number;
+  pricePerKg: number;
+  deliveryCharge: number;
   totalAmount: number;
   status: IOrder["status"];
   paymentStatus: IOrder["paymentStatus"];
+  tranId: string;
+  buyerPhone: string;
+  deliveryAddress: string;
+  deliveryDistrict: string;
   createdAt: Date;
   season?: string;
 }
@@ -80,15 +86,8 @@ export async function listMyOrders(user: OrderUser): Promise<MyOrderListItem[]> 
       {
         $project: {
           batch: 0,
-          operatorEmail: 0,
           buyerName: 0,
           buyerEmail: 0,
-          buyerPhone: 0,
-          deliveryAddress: 0,
-          deliveryDistrict: 0,
-          pricePerKg: 0,
-          deliveryCharge: 0,
-          tranId: 0,
         },
       },
     ])

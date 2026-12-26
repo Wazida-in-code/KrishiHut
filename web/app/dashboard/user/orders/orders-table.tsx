@@ -1,11 +1,30 @@
 ﻿"use client";
 
 import { useEffect, useState } from "react";
-import { LoaderCircle, Package, RefreshCw } from "lucide-react";
+import type { ComponentType } from "react";
+import { useRouter } from "next/navigation";
+import {
+  CalendarDays,
+  LoaderCircle,
+  MapPin,
+  Package,
+  Phone,
+  ReceiptText,
+  RefreshCw,
+  Sprout,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   Table,
   TableBody,
@@ -26,10 +45,18 @@ interface OrderItem {
   image?: string;
   harvestDate?: string;
   farmName?: string;
+  operatorEmail?: string;
   quantityKg: number;
+  pricePerKg?: number;
+  deliveryCharge?: number;
   totalAmount: number;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
+  tranId?: string;
+  buyerPhone?: string;
+  deliveryAddress?: string;
+  deliveryDistrict?: string;
+  createdAt?: string;
   season?: string;
 }
 
@@ -136,9 +163,200 @@ function getName(item: OrderItem): string {
   return name || "Untitled batch";
 }
 
+function formatDateTime(value?: string): string {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function DetailItem({
+  icon: Icon,
+  label,
+  value,
+  className = "",
+}: {
+  icon: ComponentType<{ className?: string; "aria-hidden"?: boolean | "true" | "false" }>;
+  label: string;
+  value: string;
+  className?: string;
+}) {
+  return (
+    <div className={`rounded-2xl border border-[#ECE3E2] bg-[#FCFAFA] p-3 ${className}`}>
+      <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-[#171717]/45">
+        <Icon aria-hidden className="size-3.5 text-[#2E8B57]" />
+        <span>{label}</span>
+      </div>
+      <p className="mt-2 text-sm font-medium leading-relaxed text-[#171717]">{value}</p>
+    </div>
+  );
+}
+
+function OrderDetailsDialog({
+  item,
+  open,
+  onOpenChange,
+}: {
+  item: OrderItem | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const router = useRouter();
+  if (!item) return null;
+
+  const deliverTo = [item.deliveryAddress, item.deliveryDistrict].filter(Boolean).join(", ");
+  const subtotal = Number(item.quantityKg) * Number(item.pricePerKg ?? 0);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-[calc(100%-2rem)] gap-0 overflow-hidden rounded-[28px] border-[#E4DAD9] bg-[#FFFCFB] p-0 sm:max-w-2xl">
+        <DialogHeader className="border-b border-[#EFE7E6] px-5 py-4 pr-14 sm:px-6">
+          <div className="flex items-center gap-2">
+            <div className="flex size-8 items-center justify-center rounded-xl bg-[#EAF5EE] text-[#2E8B57]">
+              <ReceiptText aria-hidden className="size-4" />
+            </div>
+            <div>
+              <DialogTitle className="text-base font-semibold text-[#171717]">Order details</DialogTitle>
+              <DialogDescription className="mt-0.5 text-xs text-[#171717]/55">
+                Review your pre-order, delivery, and payment summary.
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+
+        <div className="max-h-[calc(100dvh-10rem)] overflow-y-auto px-5 py-5 sm:px-6">
+          <div className="grid gap-5 md:grid-cols-[220px_minmax(0,1fr)]">
+            <div className="overflow-hidden rounded-3xl border border-[#E7DDDC] bg-[#F7F2F1]">
+              <div className="relative aspect-[4/3] bg-[#F1EAE9] md:aspect-[5/6]">
+                {item.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={item.image} alt={getName(item)} className="size-full object-cover" />
+                ) : (
+                  <div className="flex size-full flex-col items-center justify-center gap-2 text-[#2E8B57]">
+                    <div className="flex size-12 items-center justify-center rounded-2xl bg-white/80">
+                      <Package aria-hidden className="size-5" />
+                    </div>
+                    <span className="text-xs font-medium text-[#171717]/45">No image</span>
+                  </div>
+                )}
+                <div className="absolute left-3 top-3">
+                  <Badge className="bg-white/92 text-[#2F5A43] shadow-sm hover:bg-white/92">
+                    {item.season || "Harvest batch"}
+                  </Badge>
+                </div>
+              </div>
+            </div>
+
+            <div className="min-w-0 space-y-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#2E8B57]">
+                    Pre-order summary
+                  </p>
+                  <h3 className="mt-2 text-xl font-semibold leading-tight text-[#171717] sm:text-2xl">
+                    {getName(item)}
+                  </h3>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#171717]/60">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Sprout aria-hidden className="size-4 text-[#2E8B57]" />
+                      {item.farmName || "—"}
+                    </span>
+                    {item.operatorEmail ? <span className="text-[#171717]/40">{item.operatorEmail}</span> : null}
+                  </div>
+                </div>
+                <div className="shrink-0">{paymentBadge(item.paymentStatus)}</div>
+              </div>
+
+              <div className="rounded-2xl border border-[#E7ECE7] bg-white px-4 py-3">
+                <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-[#171717]/45">
+                  Order progress
+                </p>
+                <ProgressIndicator status={item.status} />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <DetailItem icon={CalendarDays} label="Harvest date" value={formatDate(item.harvestDate)} />
+                <DetailItem icon={CalendarDays} label="Ordered on" value={formatDateTime(item.createdAt)} />
+                <DetailItem icon={MapPin} label="Deliver to" value={deliverTo || "—"} />
+                <DetailItem icon={Phone} label="Phone" value={item.buyerPhone || "—"} />
+                <DetailItem
+                  icon={ReceiptText}
+                  label="Transaction ID"
+                  value={item.tranId || "—"}
+                  className="sm:col-span-2"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-5 rounded-3xl border border-[#E7DDDC] bg-white p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-semibold text-[#171717]">Price breakdown</p>
+                <p className="mt-1 text-xs text-[#171717]/50">Calculated from the saved order snapshot.</p>
+              </div>
+              <div className="rounded-full bg-[#F6FAF6] px-3 py-1 text-xs font-medium text-[#2F5A43]">
+                {item.quantityKg} kg
+              </div>
+            </div>
+
+            <div className="mt-4 space-y-3 text-sm">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-[#171717]/65">Quantity × unit price</span>
+                <span className="text-right text-[#171717]">
+                  <span className="block font-medium">{formatMoney(subtotal)}</span>
+                  <span className="text-xs text-[#171717]/45">
+                    {item.quantityKg} kg × {formatMoney(Number(item.pricePerKg ?? 0))}
+                  </span>
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-[#171717]/65">Delivery charge</span>
+                <span className="font-medium text-[#171717]">{formatMoney(Number(item.deliveryCharge ?? 0))}</span>
+              </div>
+              <div className="flex items-center justify-between gap-4 border-t border-dashed border-[#E6DADA] pt-3">
+                <span className="text-base font-semibold text-[#171717]">Total</span>
+                <span className="text-lg font-semibold text-[#2E8B57]">{formatMoney(item.totalAmount)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter className="-mx-0 -mb-0 flex-row justify-between gap-3 rounded-none border-t border-[#EFE7E6] bg-[#FBF8F7] px-5 py-4 sm:px-6">
+          <Button
+            type="button"
+            variant="outline"
+            className="min-w-[112px] border-[#DCCFCF] bg-white text-[#171717] hover:bg-[#F6F1F0] hover:text-[#171717]"
+            onClick={() => {
+              onOpenChange(false);
+              router.push(`/batches/${item.batchId}`);
+            }}
+          >
+            View batch
+          </Button>
+          <Button
+            type="button"
+            className="min-w-[96px] bg-[#2E8B57] text-white hover:bg-[#27764A]"
+            onClick={() => onOpenChange(false)}
+          >
+            Done
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function OrdersTable() {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [reloadKey, setReloadKey] = useState(0);
+  const [selected, setSelected] = useState<OrderItem | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+
+  function openOrder(item: OrderItem) {
+    setSelected(item);
+    setDialogOpen(true);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -249,7 +467,19 @@ export function OrdersTable() {
             </TableHeader>
             <TableBody>
               {state.items.map((item) => (
-                <TableRow key={item._id}>
+                <TableRow
+                  key={item._id}
+                  className="cursor-pointer"
+                  onClick={() => openOrder(item)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      openOrder(item);
+                    }
+                  }}
+                  tabIndex={0}
+                  role="button"
+                >
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <div className="size-11 shrink-0 overflow-hidden rounded-xl border border-[#E4DAD9] bg-[#F6F0EF]">
@@ -264,7 +494,7 @@ export function OrdersTable() {
                       </div>
                       <div className="min-w-0">
                         <p className="truncate font-medium text-[#171717]">{getName(item)}</p>
-                        
+                        <p className="truncate text-xs text-[#171717]/55">{item.season ? `Season: ${item.season}` : "Season: —"}</p>
                       </div>
                     </div>
                   </TableCell>
@@ -281,6 +511,15 @@ export function OrdersTable() {
             </TableBody>
           </Table>
         ) : null}
+
+        <OrderDetailsDialog
+          item={selected}
+          open={dialogOpen}
+          onOpenChange={(open) => {
+            setDialogOpen(open);
+            if (!open) setSelected(null);
+          }}
+        />
       </CardContent>
     </Card>
   );
