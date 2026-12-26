@@ -1,30 +1,48 @@
 import { Router } from "express";
 import SSLCommerzPayment from 'sslcommerz-lts'
 import 'dotenv/config'
-import { randomBytes } from "node:crypto";
 import { ObjectId } from "mongodb";
 import { ordersCollection } from "../orders/orders.model.ts";
 import paymentController from "./payment.controller.ts";
 
 export const paymentRouter = Router();
 
+const getSSLCz = () =>
+  new SSLCommerzPayment(
+    process.env.SSLCOMMERZ_STORE_ID,
+    process.env.SSLCOMMERZ_STORE_PASS,
+    process.env.SSLCOMMERZ_STORE_IS_LIVE === 'true'
+  );
+
 paymentRouter.get('/', paymentController.getAllPayments)
 
-// Browser redirects from SSLCommerz (no payment-state writes here).
-paymentRouter.post('/success', async(req, res) => {
+// Browser redirect from SSLCommerz (temporary: validates/updates here per instructor flow; move to IPN later).
+paymentRouter.post('/success', async (req, res) => {
   console.log('success on server', req.body);
   const tranId = req.body?.tran_id;
   const q = tranId ? `?tran_id=${encodeURIComponent(String(tranId))}` : '';
-  const {val_id} = req.body
+  const { val_id } = req.body;
   const validationData = {
-    val_id
+    val_id,
+  };
+
+  try {
+    const validationRes = await getSSLCz().validate(validationData);
+    console.log('after validation: ', validationRes);
+
+    if (validationRes.status === 'VALID' || validationRes.status === 'VALIDATED') {
+      // update payment status
+      await ordersCollection.updateOne(
+        { tranId: String(tranId) },
+        { $set: { paymentStatus: 'paid', status: 'confirmed' } }
+      );
+      return res.redirect(`${process.env.CLIENT_HOST_URL || 'http://localhost:3000'}/payment/success${q}`);
+    }
+  } catch (error) {
+    console.error('Payment success validation failed:', error);
   }
-  const validationRes = await getSSLCz().validate(validationData)
-  console.log("after validation: ", validationRes);
-  if(validationRes.status === 'VALID' || validationRes.status === 'VALIDATED'){
-    // update payment status
-  }
-  return res.redirect(`${process.env.CLIENT_HOST_URL || 'http://localhost:3000'}/payment/success${q}`);
+
+  return res.redirect(`${process.env.CLIENT_HOST_URL || 'http://localhost:3000'}/payment/fail${q}`);
 });
 
 paymentRouter.post('/fail', (req, res) => {
@@ -40,15 +58,6 @@ paymentRouter.post('/cancel', (req, res) => {
   const q = tranId ? `?tran_id=${encodeURIComponent(String(tranId))}` : '';
   return res.redirect(`${process.env.CLIENT_HOST_URL || 'http://localhost:3000'}/payment/cancel${q}`);
 });
-
-const getSSLCz = ()=>{
-     const sslcz = new SSLCommerzPayment(
-            process.env.SSLCOMMERZ_STORE_ID,
-            process.env.SSLCOMMERZ_STORE_PASS,
-            process.env.SSLCOMMERZ_STORE_IS_LIVE === 'true');
-
-            return sslcz;
-}
 
 paymentRouter.post('/init', async (req, res) => {
     try {
@@ -66,7 +75,7 @@ paymentRouter.post('/init', async (req, res) => {
         }
 
         const total_amount = Number(order.quantityKg) * Number(order.pricePerKg) + Number(order.deliveryCharge);
-        const tran_id = `KH-${Date.now()}-${randomBytes(4).toString("hex").toUpperCase()}`; // unique for each api call
+        const tran_id = order.tranId; // use stored order tranId so callback can match this order
 
         console.log("Payment init order:", { orderId: order._id?.toString(), total_amount, tran_id });
 
