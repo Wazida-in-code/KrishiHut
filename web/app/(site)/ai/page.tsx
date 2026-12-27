@@ -1,10 +1,11 @@
-"use client";
+﻿"use client";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import ReactMarkdown from "react-markdown";
 import { Bot, Leaf, Send, Sparkles, Sprout, User } from "lucide-react";
 
+import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -12,11 +13,30 @@ import { Textarea } from "@/components/ui/textarea";
 type ChatMessage = { id: number; role: "user" | "assistant"; text: string };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
-const suggestions = [
-  "How do I pre-order a harvest batch?",
-  "What crops are available on KrishiHut?",
-  "How does payment work?",
-];
+
+const suggestionsByRole: Record<string, string[]> = {
+  guest: [
+    "What is KrishiHut and how does it work?",
+    "What crops are available right now?",
+    "How do I register as a buyer or operator?",
+  ],
+  user: [
+    "How do I pre-order a harvest batch?",
+    "How does payment and delivery work?",
+    "Give me storage tips for fresh vegetables.",
+  ],
+  operator: [
+    "How do I create a harvest batch?",
+    "Why is my operator account not verified?",
+    "How can I manage pricing and availability?",
+  ],
+  admin: [
+    "How do I verify an operator?",
+    "How does crop management work?",
+    "What can I monitor from the admin dashboard?",
+  ],
+};
+
 const initialMessages: ChatMessage[] = [
   { id: 1, role: "assistant", text: "Assalamualikum! I am your KrishiHut farming assistant. Ask me about crops, harvest batches, or how pre-orders work." },
 ];
@@ -63,10 +83,16 @@ function ChatBubble({ message }: { message: ChatMessage }) {
 }
 
 export default function AiChatPage() {
+  const { status, user } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const endRef = useRef<HTMLDivElement | null>(null);
+
+  const roleKey = status === "authenticated" && user?.role ? user.role : "guest";
+  const suggestions = suggestionsByRole[roleKey] ?? suggestionsByRole.guest;
+  const roleLabel =
+    roleKey === "user" ? "Buyer" : roleKey === "operator" ? "Operator" : roleKey === "admin" ? "Admin" : "Guest";
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -89,9 +115,9 @@ export default function AiChatPage() {
       });
       const body = (await res.json().catch(() => null)) as { message?: string; data?: { reply?: string } } | null;
       const reply =
-        res.status === 401 ? "Please log in to chat."
-        : res.ok && body?.data?.reply ? body.data.reply
-        : body?.message || "Sorry, I could not get a reply right now.";
+        res.ok && body?.data?.reply
+          ? body.data.reply
+          : body?.message || "Sorry, I could not get a reply right now.";
       setMessages((prev) => [...prev, { id: Date.now() + 1, role: "assistant", text: reply }]);
     } catch {
       setMessages((prev) => [...prev, { id: Date.now() + 1, role: "assistant", text: "Could not reach the server. Please try again." }]);
@@ -138,6 +164,7 @@ export default function AiChatPage() {
             <p className="flex items-center gap-2 text-xs font-semibold tracking-[0.1em] text-[#5B6A57] uppercase">
               <Leaf aria-hidden className="size-3.5 text-[#2E8B57]" /> Try asking
             </p>
+            <p className="mt-2 text-xs text-[#6D7A6D]">Suggestions for: <span className="font-medium text-[#2E6B45]">{roleLabel}</span></p>
             <div className="mt-3 flex flex-col gap-2">
               {suggestions.map((s) => (
                 <button key={s} type="button" onClick={() => void sendMessage(s)} disabled={loading}
@@ -176,13 +203,14 @@ export default function AiChatPage() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder="Ask about crops, harvest dates, or pre-orders..."
                 rows={2}
+                disabled={loading}
                 className="min-h-[56px] resize-none rounded-2xl border-[#DCE5D8] bg-[#FBFCFA] px-4 py-3 text-[#1F3A2A] placeholder:text-[#7A877A] focus-visible:border-[#8FC5A5] focus-visible:ring-[#2E8B57]/15"
               />
               <Button type="submit" disabled={loading} className="h-[56px] gap-2 rounded-2xl bg-[#2E8B57] px-5 text-white hover:bg-[#256F46]">
                 <Send aria-hidden className="size-4" /> {loading ? "Sending..." : "Send"}
               </Button>
             </div>
-            <p className="mt-2 text-[11px] text-[#6D7A6D]">Please log in to use chat. Replies are generated from the server.</p>
+            <p className="mt-2 text-[11px] text-[#6D7A6D]">Replies are role-based ({roleLabel}) and generated from the server.</p>
           </form>
         </Card>
       </div>

@@ -317,21 +317,21 @@ Handled by **BetterAuth built-in account endpoint** (session required, old passw
 
 ## 8. AI Assistant (Gemini)
 
-### `POST /api/ai/chat`
+### POST /api/ai/chat
 
 | Item | Value |
 |---|---|
 | Purpose | Send a message to the Gemini-powered assistant |
-| Auth | JWT · Roles: `user`, `operator`, `admin` (any logged-in role; guests blocked) |
-| Body | `{ "message": "..." }` |
+| Auth | Optional session. All users may chat: Guest, Buyer (user), Operator, and Admin. The backend detects role from the session (guest when no session). |
+| Body | { "message": "..." } (also accepts 	ext for compatibility) |
 
-**Rules:** Gemini API key stays in Express env vars — never returned to the client. Prompts scoped to agricultural/platform questions. Conversation history and rate limiting are out of scope.
+**Rules:** Gemini API key stays in Express env vars - never returned to the client. Prompts scoped to KrishiHut/agricultural/platform questions. Answers are role-based and enforced on the backend/API (not only UI/prompts): guests get general/public info only; buyers get buyer-related help; operators get operator-related help; admins get admin-related help. If a request is outside the user's role, the assistant replies with the standard role-access message. The assistant must not expose other users' private information, DB records, credentials, or internal system data, and must not invent features or claim actions were completed.
 
-**Success `200`:**
-```json
+**Success 200:**
+`json
 { "success": true, "data": { "reply": "..." } }
-```
-**Errors:** `400` empty message · `401` guest (frontend shows inline "Please log in to chat") · `502` Gemini unavailable · `500`.
+`
+**Errors:** 400 empty message; 502 Gemini unavailable; 500.
 
 ---
 
@@ -469,7 +469,7 @@ Handled by **BetterAuth built-in account endpoint** (session required, old passw
 | Orders list/detail | ❌ | ✅ (own) | ✅ (own batches) | ✅ (all) |
 | Payment IPN / redirects | gateway/browser | — | — | — |
 | Payments history | ❌ | ✅ (own) | ✅ (own batches) | ✅ (all) |
-| AI chat | ❌ (page is public) | ✅ | ✅ | ✅ |
+| AI chat | Yes (guest/public info only) | Yes (buyer scope) | Yes (operator scope) | Yes (admin scope) |
 | Admin management | ❌ | ❌ | ❌ | ✅ |
 | Dashboards | ❌ | buyer stats | operator stats | admin stats |
 

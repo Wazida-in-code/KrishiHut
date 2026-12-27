@@ -157,7 +157,7 @@ Universal role rules:
 - Charts group by **crop name**.
 
 ### AI assistant
-- `POST /api/ai/chat` requires a valid JWT (**any** logged-in role); guests get `401` and an inline "Please log in to chat" prompt (no auto-redirect).
+- POST /api/ai/chat allows Guest, Buyer (user), Operator, and Admin to chat. The backend detects role from session (guest when unauthenticated) and enforces role-based answers/FAQ scope on the API. Out-of-role requests get the standard refusal message. No private DB records/credentials/internal system data are exposed.
 - The AI **page** is public (view only).
 - Prompts scoped to agricultural/platform questions. Conversation history and AI rate limiting are **undecided** — do not treat them as approved out-of-scope decisions; ask before implementing or excluding them.
 

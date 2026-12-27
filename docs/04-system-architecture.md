@@ -218,11 +218,11 @@ flowchart TD
 ## 8. Gemini AI Integration
 
 - Endpoint: **`POST /api/ai/chat`** inside the `modules/ai` module — all AI-related backend logic stays in this module.
-- The frontend sends the user's message; Express verifies the JWT and requires **any logged-in role** (Buyer, Operator, Admin). Guests are rejected with a friendly 401 (the UI shows the inline "Please log in to chat" prompt).
+- The frontend sends the user's message. The backend detects the current role from the session when present (Guest when not logged in) and allows all roles to chat. Answers are role-scoped and enforced on the backend/API.
 - Express calls the **Google Gemini API** with the key stored in Express environment variables; the key is **never exposed to the frontend**.
 - Prompts are scoped to agricultural and platform-related questions.
 - Conversation history and rate limiting are **not implemented** (to be decided later / out of current scope).
-- The AI page itself is public (view only); only sending messages requires authentication.
+- The AI page is public and all users (Guest/Buyer/Operator/Admin) can send messages, but replies are limited by role. Role restrictions are enforced on the backend/API.
 
 ```mermaid
 flowchart LR

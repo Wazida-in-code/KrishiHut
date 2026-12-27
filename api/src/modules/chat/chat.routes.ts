@@ -1,11 +1,31 @@
 ﻿import { Router } from "express";
-import { requireAuth } from "../../middleware/auth.ts";
+import { fromNodeHeaders } from "better-auth/node";
+import auth from "../auth/auth.ts";
 import { ChatServiceError, generateChatReply } from "./chat.service.ts";
+import type { ChatRole } from "./chat.faq.ts";
 
 export const chatRouter = Router();
 
-chatRouter.post("/", requireAuth, async (req, res) => {
+async function getRequestRole(req: import("express").Request): Promise<ChatRole> {
   try {
+    const session = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+    });
+
+    const role = (session?.user as { role?: unknown } | undefined)?.role;
+    if (role === "user" || role === "operator" || role === "admin") {
+      return role;
+    }
+    return "guest";
+  } catch {
+    // If session lookup fails, treat as guest (public chat is allowed).
+    return "guest";
+  }
+}
+
+chatRouter.post("/", async (req, res) => {
+  try {
+    const role = await getRequestRole(req);
     const body = (req.body ?? {}) as Record<string, unknown>;
     const rawText = typeof body.message === "string" ? body.message : body.text;
     const text = typeof rawText === "string" ? rawText.trim() : "";
@@ -18,7 +38,7 @@ chatRouter.post("/", requireAuth, async (req, res) => {
       });
     }
 
-    const result = await generateChatReply(text);
+    const result = await generateChatReply(text, role);
 
     return res.status(200).json({
       success: true,

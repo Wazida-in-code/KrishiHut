@@ -21,7 +21,7 @@ This document describes the main user journeys for the three KrishiHut roles (Bu
 - Only the owning Operator updates their batch status.
 - No confirmed orders → batch can be deleted; confirmed orders → cancellation required instead.
 - Batch cancellation triggers `refund_pending` for paid orders; actual refund processing is out of scope.
-- AI page is publicly accessible; only logged-in users can chat; all logged-in roles can use it.
+- AI page is publicly accessible; Guest, Buyer, Operator, and Admin users can chat. Answers are role-based and restricted by backend/API enforcement.
 
 ---
 
