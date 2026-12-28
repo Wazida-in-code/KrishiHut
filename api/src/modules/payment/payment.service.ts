@@ -86,6 +86,8 @@ const loadBuyerPayments = async (email: string) => {
           amount: 1,
           currency: 1,
           status: 1,
+          cardType: 1,
+          cropName: 1,
           createdAt: 1,
         },
       }
