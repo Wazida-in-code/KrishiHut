@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { CalendarDays, Leaf, MapPin, Package, Search, Sprout, Wheat } from "lucide-react";
 
+import { FarmRating } from "@/components/farm-rating";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -21,6 +22,8 @@ type Batch = {
   pricePerKg?: number;
   farmName?: string;
   status?: string;
+  averageRating?: number | null;
+  reviewCount?: number;
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
@@ -88,9 +91,12 @@ function BatchCard({ batch }: { batch: Batch }) {
           <p className="col-span-2 flex items-center gap-1.5 min-w-0"><CalendarDays className="size-3.5 shrink-0 text-[#2E8B57]" aria-hidden /><span className="truncate">Harvest: {formatDate(batch.harvestDate)}</span></p>
         </div>
 
-        <p className="mt-2.5 truncate text-[13px] text-[#171717]/60">
-          From <span className="font-medium text-[#171717]/80">{farmName}</span>
-        </p>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <p className="min-w-0 truncate text-[13px] text-[#171717]/60">
+            From <span className="font-medium text-[#171717]/80">{farmName}</span>
+          </p>
+          <FarmRating averageRating={batch.averageRating} reviewCount={batch.reviewCount} />
+        </div>
 
         <div className="mt-auto pt-4">
           <p className="text-[11px] font-medium tracking-wide text-[#171717]/50 uppercase">Price</p>

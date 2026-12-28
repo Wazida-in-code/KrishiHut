@@ -59,6 +59,7 @@ export interface MyOrderListItem {
   deliveryDistrict: string;
   createdAt: Date;
   season?: string;
+  review?: { rating: number; comment: string } | null;
 }
 
 /** Returns the logged-in buyer's own orders (docs/06 §6.1). */
@@ -84,10 +85,24 @@ export async function listMyOrders(user: OrderUser): Promise<MyOrderListItem[]> 
       },
       { $addFields: { season: { $ifNull: [{ $arrayElemAt: ["$batch.category", 0] }, ""] } } },
       {
+        $lookup: {
+          from: "reviews",
+          localField: "_id",
+          foreignField: "orderId",
+          as: "review",
+        },
+      },
+      { $addFields: { review: { $arrayElemAt: ["$review", 0] } } },
+      {
         $project: {
           batch: 0,
           buyerName: 0,
           buyerEmail: 0,
+          "review._id": 0,
+          "review.orderId": 0,
+          "review.batchId": 0,
+          "review.operatorKey": 0,
+          "review.createdAt": 0,
         },
       },
     ])

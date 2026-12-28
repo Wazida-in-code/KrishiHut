@@ -14,8 +14,10 @@ import {
   ReceiptText,
   RefreshCw,
   Sprout,
+  Star,
 } from "lucide-react";
 
+import { submitReview } from "@/lib/reviews-api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,6 +37,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Textarea } from "@/components/ui/textarea";
 
 type OrderStatus = "pending" | "confirmed" | "dispatched" | "delivered" | "failed" | "cancelled";
 type PaymentStatus = "unpaid" | "paid" | "refund_pending";
@@ -60,6 +63,7 @@ interface OrderItem {
   deliveryDistrict?: string;
   createdAt?: string;
   season?: string;
+  review?: { rating: number; comment: string } | null;
 }
 
 type LoadState =
@@ -208,14 +212,180 @@ function DetailItem({
   );
 }
 
-function OrderDetailsDialog({
+function ReviewSummary({ review }: { review: { rating: number; comment: string } }) {
+  return (
+    <div className="rounded-xl border border-[#E6EEDF] bg-[#F7FBF7] px-3 py-2">
+      <div className="flex items-center gap-0.5" aria-label={`${review.rating} out of 5 stars`}>
+        {[1, 2, 3, 4, 5].map((star) => (
+          <Star
+            key={star}
+            aria-hidden
+            className={star <= review.rating ? "size-3.5 fill-[#D9A441] text-[#D9A441]" : "size-3.5 text-[#D8DDD8]"}
+          />
+        ))}
+        <span className="ml-1.5 text-xs font-semibold text-[#2E8B57]">Reviewed</span>
+      </div>
+      <p className="mt-1 text-xs leading-relaxed text-[#4E6056]">{review.comment}</p>
+    </div>
+  );
+}
+
+function ReviewDialog({
   item,
   open,
   onOpenChange,
+  onSubmitted,
 }: {
   item: OrderItem | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSubmitted: (orderId: string, rating: number, comment: string) => void;
+}) {
+  const [rating, setRating] = useState(0);
+  const [hovered, setHovered] = useState(0);
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!item) return null;
+
+  function handleOpenChange(next: boolean) {
+    setRating(0);
+    setHovered(0);
+    setComment("");
+    setError(null);
+    onOpenChange(next);
+  }
+
+  const activeStars = hovered || rating;
+  const canSubmit = rating >= 1 && comment.trim().length >= 3 && comment.trim().length <= 300 && !submitting;
+
+  async function handleSubmit() {
+    if (!item || !canSubmit) return;
+    setSubmitting(true);
+    setError(null);
+
+    const result = await submitReview(item._id, rating, comment.trim());
+    setSubmitting(false);
+
+    if (!result.ok) {
+      setError(result.errors[0] || result.message);
+      return;
+    }
+
+    onSubmitted(item._id, result.data.rating, result.data.comment);
+    handleOpenChange(false);
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent className="max-w-[calc(100%-2rem)] rounded-[24px] border-[#E4DAD9] bg-[#FFFCFB] text-[#171717] sm:max-w-md">
+        <DialogHeader>
+          <div className="flex items-center gap-2">
+            <div className="flex size-8 items-center justify-center rounded-xl bg-[#EAF5EE] text-[#2E8B57]">
+              <Star aria-hidden className="size-4" />
+            </div>
+            <div>
+              <DialogTitle className="text-base font-semibold text-[#171717]">Rate & Review</DialogTitle>
+              <DialogDescription className="mt-0.5 text-xs text-[#171717]/55">
+                Share how your delivered harvest went.
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          <div>
+            <p className="text-xs font-medium text-[#171717]/70">{getName(item)}</p>
+            <p className="mt-0.5 text-xs text-[#171717]/45">{item.farmName || "Farm"}</p>
+          </div>
+
+          <div>
+            <p className="mb-2 text-sm font-medium text-[#171717]">Your rating</p>
+            <div className="flex items-center gap-1" onMouseLeave={() => setHovered(0)}>
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setRating(star)}
+                  onMouseEnter={() => setHovered(star)}
+                  aria-label={`Rate ${star} star${star === 1 ? "" : "s"}`}
+                  aria-pressed={rating === star}
+                  className="rounded-lg p-1 transition-transform hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E8B57]/40"
+                >
+                  <Star
+                    aria-hidden
+                    className={
+                      star <= activeStars
+                        ? "size-7 fill-[#D9A441] text-[#D9A441]"
+                        : "size-7 text-[#D8DDD8]"
+                    }
+                  />
+                </button>
+              ))}
+              {rating > 0 ? (
+                <span className="ml-2 text-xs font-medium text-[#A16207]">{rating}/5</span>
+              ) : null}
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="review-comment" className="mb-2 block text-sm font-medium text-[#171717]">
+              Your review
+            </label>
+            <Textarea
+              id="review-comment"
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              maxLength={300}
+              rows={4}
+              placeholder="Tell others about the freshness, packaging, and delivery..."
+              className="border-[#DCEADF] bg-white text-sm text-[#171717] placeholder:text-[#8A958D] focus-visible:border-[#2E8B57] focus-visible:ring-[#2E8B57]/20"
+            />
+            <p className="mt-1 text-right text-[11px] text-[#171717]/45">{comment.length}/300</p>
+          </div>
+
+          {error ? (
+            <p role="alert" className="rounded-xl border border-[#F0D6D4] bg-[#FFF8F7] px-3 py-2 text-xs text-[#B42318]">
+              {error}
+            </p>
+          ) : null}
+        </div>
+
+        <DialogFooter className="gap-2 sm:justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            className="border-[#DCCFCF] bg-white text-[#171717] hover:bg-[#F6F1F0]"
+            onClick={() => handleOpenChange(false)}
+            disabled={submitting}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="button"
+            className="bg-[#2E8B57] text-white hover:bg-[#27764A]"
+            onClick={handleSubmit}
+            disabled={!canSubmit}
+          >
+            {submitting ? "Submitting..." : "Submit review"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function OrderDetailsDialog({
+  item,
+  open,
+  onOpenChange,
+  onRateReview,
+}: {
+  item: OrderItem | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRateReview: (item: OrderItem) => void;
 }) {
   const router = useRouter();
   if (!item) return null;
@@ -300,6 +470,27 @@ function OrderDetailsDialog({
                 ) : null}
               </div>
 
+              {item.status === "delivered" ? (
+                <div className="rounded-2xl border border-[#E7ECE7] bg-white px-4 py-3">
+                  <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-[#171717]/45">
+                    Your review
+                  </p>
+                  {item.review ? (
+                    <ReviewSummary review={item.review} />
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="bg-[#2E8B57] text-white hover:bg-[#27764A]"
+                      onClick={() => onRateReview(item)}
+                    >
+                      <Star aria-hidden className="size-4" />
+                      Rate & Review
+                    </Button>
+                  )}
+                </div>
+              ) : null}
+
               <div className="grid gap-3 sm:grid-cols-2">
                 <DetailItem icon={CalendarDays} label="Harvest date" value={formatDate(item.harvestDate)} />
                 <DetailItem icon={CalendarDays} label="Ordered on" value={formatDateTime(item.createdAt)} />
@@ -378,10 +569,27 @@ export function OrdersTable() {
   const [reloadKey, setReloadKey] = useState(0);
   const [selected, setSelected] = useState<OrderItem | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [reviewItem, setReviewItem] = useState<OrderItem | null>(null);
+  const [reviewOpen, setReviewOpen] = useState(false);
 
   function openOrder(item: OrderItem) {
     setSelected(item);
     setDialogOpen(true);
+  }
+
+  function openReview(item: OrderItem) {
+    setReviewItem(item);
+    setReviewOpen(true);
+  }
+
+  function handleReviewSubmitted(orderId: string, rating: number, comment: string) {
+    const review = { rating, comment };
+    setState((prev) =>
+      prev.status === "ready"
+        ? { ...prev, items: prev.items.map((item) => (item._id === orderId ? { ...item, review } : item)) }
+        : prev,
+    );
+    setSelected((prev) => (prev && prev._id === orderId ? { ...prev, review } : prev));
   }
 
   useEffect(() => {
@@ -489,6 +697,7 @@ export function OrdersTable() {
                 <TableHead>Harvest date</TableHead>
                 <TableHead>Progress</TableHead>
                 <TableHead>Payment</TableHead>
+                <TableHead>Review</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -538,6 +747,27 @@ export function OrdersTable() {
                     <ProgressIndicator status={item.status} paymentStatus={item.paymentStatus} />
                   </TableCell>
                   <TableCell>{paymentBadge(item.paymentStatus)}</TableCell>
+                  <TableCell onClick={(e) => e.stopPropagation()}>
+                    {item.status === "delivered" ? (
+                      item.review ? (
+                        <ReviewSummary review={item.review} />
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          className="border-[#2E8B57]/25 bg-white text-[#236B43] hover:bg-[#EAF5EE] hover:text-[#236B43]"
+                          onClick={() => openReview(item)}
+                          onKeyDown={(e) => e.stopPropagation()}
+                        >
+                          <Star aria-hidden className="size-3.5" />
+                          Rate & Review
+                        </Button>
+                      )
+                    ) : (
+                      <span className="text-xs text-[#171717]/35">—</span>
+                    )}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -551,6 +781,20 @@ export function OrdersTable() {
             setDialogOpen(open);
             if (!open) setSelected(null);
           }}
+          onRateReview={(item) => {
+            setDialogOpen(false);
+            openReview(item);
+          }}
+        />
+
+        <ReviewDialog
+          item={reviewItem}
+          open={reviewOpen}
+          onOpenChange={(open) => {
+            setReviewOpen(open);
+            if (!open) setReviewItem(null);
+          }}
+          onSubmitted={handleReviewSubmitted}
         />
       </CardContent>
     </Card>

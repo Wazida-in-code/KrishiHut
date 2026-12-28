@@ -8,6 +8,7 @@ import { analyticsRouter } from "../modules/analytics/analytics.routes.ts";
 import { profileRouter } from "../modules/profile/profile.routes.ts";
 import { paymentRouter } from "../modules/payment/payment.route.ts";
 import { ordersRouter } from "../modules/orders/orders.routes.ts";
+import { reviewsRouter } from "../modules/reviews/reviews.routes.ts";
 import { chatRouter } from "../modules/chat/chat.routes.ts";
 
 const router = Router();
@@ -15,6 +16,7 @@ const router = Router();
 router.use('/batches', batchesRouter)
 router.use('/crops', cropsRouter);
 router.use('/orders', ordersRouter);
+router.use('/reviews', reviewsRouter);
 router.use('/payments', paymentRouter)
 router.use('/availability', availabilityRouter);
 router.use('/admin/users', usersRouter);

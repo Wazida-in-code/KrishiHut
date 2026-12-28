@@ -6,6 +6,7 @@ import { CalendarDays, Leaf, MapPin, Package, Sprout, Wheat } from "lucide-react
 import { motion } from "framer-motion";
 
 import { Badge } from "@/components/ui/badge";
+import { FarmRating } from "@/components/farm-rating";
 import { cn } from "@/lib/utils";
 
 type Batch = {
@@ -19,6 +20,8 @@ type Batch = {
   pricePerKg?: number;
   farmName?: string;
   status?: string;
+  averageRating?: number | null;
+  reviewCount?: number;
 };
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
@@ -125,9 +128,12 @@ function BatchCard({ batch }: { batch: Batch }) {
           </p>
         </div>
 
-        <p className="mt-2.5 truncate text-[13px] text-[#171717]/60">
-          From <span className="font-medium text-[#171717]/80">{farmName}</span>
-        </p>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+          <p className="min-w-0 truncate text-[13px] text-[#171717]/60">
+            From <span className="font-medium text-[#171717]/80">{farmName}</span>
+          </p>
+          <FarmRating averageRating={batch.averageRating} reviewCount={batch.reviewCount} />
+        </div>
 
         <div className="mt-auto pt-4">
           <div className="flex items-end justify-between gap-3">

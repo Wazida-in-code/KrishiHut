@@ -3,6 +3,7 @@ import { db } from "../../config/db.ts";
 import { batchCollection, type IBatch } from "./batches.model.ts";
 import { cropsCollection } from "../crops/crops.model.ts";
 import { usersCollection } from "../users/users.model.ts";
+import { getOperatorRatings, type OperatorRating } from "../reviews/reviews.service.ts";
 
 class ServiceError extends Error {
   statusCode: number;
@@ -33,9 +34,23 @@ function toPublicBatch(batch: Record<string, unknown>) {
   };
 }
 
+function attachOperatorRating(
+  batch: Record<string, unknown>,
+  ratings: Map<string, OperatorRating>,
+) {
+  const key = asString(batch.operatorEmail).toLowerCase();
+  const rating = ratings.get(key);
+  return {
+    ...toPublicBatch(batch),
+    averageRating: rating?.averageRating ?? null,
+    reviewCount: rating?.reviewCount ?? 0,
+  };
+}
+
 const loadAllBatches = async () => {
   const batches = await batchCollection.find().toArray();
-  return batches.map((batch) => toPublicBatch(batch as unknown as Record<string, unknown>));
+  const ratings = await getOperatorRatings();
+  return batches.map((batch) => attachOperatorRating(batch as unknown as Record<string, unknown>, ratings));
 };
 
 function asString(value: unknown): string {
@@ -478,7 +493,8 @@ async function loadBatchById(batchId: string) {
     )) as Record<string, unknown> | null;
   }
 
-  const publicBatch = toPublicBatch(batch as unknown as Record<string, unknown>);
+  const ratings = await getOperatorRatings();
+  const publicBatch = attachOperatorRating(batch as unknown as Record<string, unknown>, ratings);
 
   return {
     ...publicBatch,
