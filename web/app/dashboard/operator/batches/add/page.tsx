@@ -211,11 +211,17 @@ export default function AddBatchPage() {
         (body?.data && typeof body.data.message === "string" && body.data.message) ||
         (typeof body?.message === "string" && res.ok ? "" : "");
 
-      if (!res.ok || !reply) {
+      const isRefusal =
+        typeof reply === "string" &&
+        reply.toLowerCase().includes("not available for your account role");
+
+      if (!res.ok || !reply || isRefusal) {
         // Fallback: generate a simple local draft (no mock data, just a template from form values).
         const fallback = `Fresh ${cropName} from ${form.district || "our farm"}, harvested with care for KrishiHut pre-order. Reserve your quantity early to get farm-fresh produce delivered after harvest.`;
         setField("description", form.description ? form.description : fallback);
-        if (!res.ok) setSubmitError("AI service is not available right now. A draft description was added for you to edit.");
+        if (!res.ok || isRefusal) {
+          setSubmitError("AI service is not available right now. A draft description was added for you to edit.");
+        }
         return;
       }
       setField("description", reply.trim());

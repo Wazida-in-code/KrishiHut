@@ -203,10 +203,12 @@ export async function generateChatReply(userText: string, role: ChatRole) {
 
   // Backend enforcement: if the question clearly matches a FAQ that is not allowed for this role,
   // return the standard refusal message without calling Gemini.
+  // Only hard-block when there is no strong allowed-role match, to avoid false positives
+  // (e.g. operator writing a batch description that contains pre-order/batch keywords).
   if (disallowedMatch) {
     const allowedScore = matchedFaq ? scoreFaq(text, matchedFaq) : 0;
     const disallowedScore = scoreFaq(text, disallowedMatch);
-    if (disallowedScore >= 3 && disallowedScore >= allowedScore) {
+    if (disallowedScore >= 3 && allowedScore < 3) {
       return {
         reply: ROLE_ACCESS_MESSAGE,
         matchedFaq: null,
