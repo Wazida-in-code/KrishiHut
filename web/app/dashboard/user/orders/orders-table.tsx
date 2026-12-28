@@ -460,7 +460,7 @@ function OrderDetailsDialog({
                 <ProgressIndicator status={item.status} paymentStatus={item.paymentStatus} />
                 {item.status === "cancelled" && item.paymentStatus === "refund_pending" ? (
                   <p className="mt-3 rounded-xl border border-[#F3D8C7] bg-[#FFF8F3] px-3 py-2 text-xs leading-relaxed text-[#9A4A1E]">
-                    The farmer cancelled this batch. Your payment is marked for refund review.
+                    This order was cancelled after payment (batch cancelled or sold out). Your payment is marked for refund review.
                   </p>
                 ) : null}
                 {item.status === "failed" && item.paymentStatus === "unpaid" ? (
@@ -731,7 +731,7 @@ export function OrdersTable() {
                         <p className="truncate font-medium text-[#171717]">{getName(item)}</p>
                         <p className="truncate text-xs text-[#171717]/55">{item.season ? `Season: ${item.season}` : "Season: —"}</p>
                         {item.status === "cancelled" && item.paymentStatus === "refund_pending" ? (
-                          <p className="mt-1 text-xs text-[#B45309]">Farmer cancelled this batch. Refund pending.</p>
+                          <p className="mt-1 text-xs text-[#B45309]">Order cancelled after payment. Refund pending.</p>
                         ) : null}
                         {item.status === "failed" && item.paymentStatus === "unpaid" ? (
                           <p className="mt-1 text-xs text-[#B42318]">Payment failed. Order not confirmed.</p>

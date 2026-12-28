@@ -350,13 +350,12 @@ const completeValidPayment = async (
       );
 
       if (!stockResult) {
-        // No match: sold out or batch not open — do not confirm payment.
         await ordersCollection.updateOne(
           { _id: order._id },
-          { $set: { status: "failed", paymentStatus: "unpaid" } },
+          { $set: { status: "cancelled", paymentStatus: "refund_pending" } },
           { session }
         );
-        await recordPayment({ ...paymentForOrder, status: "FAILED" }, session);
+        await recordPayment({ ...paymentForOrder, status: "VALID" }, session);
         state.outcome = "stock_unavailable";
         return;
       }
@@ -367,8 +366,13 @@ const completeValidPayment = async (
 
     if (state.outcome === "stock_unavailable") {
       return {
-        status: 409,
-        body: { success: false, message: "Payment could not be confirmed because the batch is no longer available." },
+        status: 200,
+        body: {
+          success: true,
+          message:
+            "Payment was received, but the batch is sold out. This order is cancelled and marked refund pending.",
+          data: { soldOut: true, refundPending: true },
+        },
       };
     }
     return state.outcome === "ok" ? OK_RESULT : ALREADY_RESULT;
