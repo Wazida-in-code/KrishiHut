@@ -49,13 +49,64 @@ function attachOperatorRating(
   };
 }
 
-const loadAllBatches = async () => {
-  const batches = await batchCollection
-    .find({ status: "open" })
-    .sort({ harvestDate: 1 })
-    .toArray();
+type PublicBatchesQuery = {
+  search?: unknown;
+  crop?: unknown;
+  district?: unknown;
+  sort?: unknown;
+  page?: unknown;
+  limit?: unknown;
+};
+
+const loadAllBatches = async (queryInput: PublicBatchesQuery = {}) => {
+  const search = asString(queryInput.search);
+  const crop = asString(queryInput.crop);
+  const district = asString(queryInput.district);
+  const sortRaw = asString(queryInput.sort);
+
+  const page = Math.max(1, Number(queryInput.page) || 1);
+  const limitRaw = Number(queryInput.limit) || 9;
+  const limit = Math.min(50, Math.max(1, limitRaw));
+
+  const query: Record<string, unknown> = { status: "open" };
+
+  if (search) {
+    const rx = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
+    query.$or = [{ title: rx }, { cropName: rx }, { district: rx }, { farmName: rx }];
+  }
+  if (crop && crop !== "all") {
+    query.cropName = crop;
+  }
+  if (district && district !== "all") {
+    query.district = district;
+  }
+
+  let sortBy: Record<string, 1 | -1> = { harvestDate: 1 }; // default (soonest/harvestDate)
+  if (sortRaw === "priceAsc" || sortRaw === "price-asc") sortBy = { pricePerKg: 1, harvestDate: 1 };
+  else if (sortRaw === "priceDesc" || sortRaw === "price-desc") sortBy = { pricePerKg: -1, harvestDate: 1 };
+  else if (sortRaw === "oldest") sortBy = { harvestDate: 1, createdAt: 1 };
+  else if (sortRaw === "newest") sortBy = { harvestDate: -1, createdAt: -1 };
+  else if (sortRaw === "harvestDate") sortBy = { harvestDate: 1 };
+
+  const [batches, total] = await Promise.all([
+    batchCollection
+      .find(query)
+      .sort(sortBy)
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .toArray(),
+    batchCollection.countDocuments(query),
+  ]);
+
   const ratings = await getOperatorRatings();
-  return batches.map((batch) => attachOperatorRating(batch as unknown as Record<string, unknown>, ratings));
+  const items = batches.map((batch) => attachOperatorRating(batch as unknown as Record<string, unknown>, ratings));
+
+  return {
+    items,
+    total,
+    page,
+    totalPages: Math.ceil(total / limit),
+  };
 };
 
 function asString(value: unknown): string {

@@ -10,9 +10,16 @@ export class ServiceError extends Error {
   }
 }
 
-const getAllBatch = async (_req: Request, res: Response) => {
-  const batches = await batchesService.loadAllBatches();
-  res.send({ data: batches });
+const getAllBatch = async (req: Request, res: Response) => {
+  const result = await batchesService.loadAllBatches({
+    search: req.query.search,
+    crop: req.query.crop,
+    district: req.query.district,
+    sort: req.query.sort,
+    page: req.query.page,
+    limit: req.query.limit,
+  });
+  res.send({ success: true, message: "Batches loaded.", data: result });
 };
 
 const getBatchById = async (req: Request, res: Response) => {

@@ -155,21 +155,68 @@ function BatchesContent() {
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
   const [batches, setBatches] = useState<Batch[]>([]);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [filterOptions, setFilterOptions] = useState<Batch[]>([]);
 
+  // Load filter options once (categories/districts) from a larger page.
+  useEffect(() => {
+    let cancelled = false;
+    async function loadOptions() {
+      try {
+        const response = await fetch(`${API_URL}/api/v1/batches?limit=100&page=1&sort=harvestDate`);
+        if (!response.ok) return;
+        const result = (await response.json()) as { data?: { items?: Batch[] } | Batch[] };
+        const data = result.data;
+        const items = Array.isArray(data)
+          ? data
+          : Array.isArray((data as { items?: Batch[] } | undefined)?.items)
+            ? ((data as { items?: Batch[] }).items ?? [])
+            : [];
+        if (!cancelled) setFilterOptions(items);
+      } catch {
+        // options are optional
+      }
+    }
+    void loadOptions();
+    return () => { cancelled = true; };
+  }, []);
+
+  // Server-side pagination: fetch page based on filters/sort/page.
   useEffect(() => {
     let cancelled = false;
     async function loadBatches() {
       try {
         setLoading(true);
         setError(null);
-        const response = await fetch(`${API_URL}/api/v1/batches`);
+        const params = new URLSearchParams();
+        params.set("page", String(page));
+        params.set("limit", String(PAGE_SIZE));
+        params.set("sort", sort);
+        if (query.trim()) params.set("search", query.trim());
+        if (category !== "all") params.set("crop", category);
+        if (district !== "all") params.set("district", district);
+
+        const response = await fetch(`${API_URL}/api/v1/batches?${params.toString()}`);
         if (!response.ok) throw new Error("Could not load batches.");
-        const result = (await response.json()) as { data?: Batch[] };
-        const all = Array.isArray(result.data) ? result.data : [];
-        const visible = all.filter((b) => b.status === "open");
-        if (!cancelled) setBatches(visible);
+        const result = (await response.json()) as {
+          data?: { items?: Batch[]; total?: number; page?: number; totalPages?: number } | Batch[];
+        };
+        const data = result.data;
+        const items = Array.isArray(data)
+          ? data
+          : Array.isArray((data as { items?: Batch[] } | undefined)?.items)
+            ? ((data as { items?: Batch[] }).items ?? [])
+            : [];
+        const meta = !Array.isArray(data) && data ? data : undefined;
+
+        if (!cancelled) {
+          setBatches(items);
+          setTotal(typeof meta?.total === "number" ? meta.total : items.length);
+          setTotalPages(typeof meta?.totalPages === "number" && meta.totalPages > 0 ? meta.totalPages : 1);
+        }
       } catch {
         if (!cancelled) setError("We couldn't load harvest batches right now. Please try again in a moment.");
       } finally {
@@ -178,52 +225,28 @@ function BatchesContent() {
     }
     void loadBatches();
     return () => { cancelled = true; };
-  }, []);
+  }, [query, category, district, sort, page]);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
-    for (const b of batches) {
+    for (const b of filterOptions) {
       const c = b.cropName?.trim();
       if (c) set.add(c);
     }
     return Array.from(set).sort();
-  }, [batches]);
+  }, [filterOptions]);
 
   const districts = useMemo(() => {
     const set = new Set<string>();
-    for (const b of batches) {
+    for (const b of filterOptions) {
       const d = b.district?.trim();
       if (d) set.add(d);
     }
     return Array.from(set).sort();
-  }, [batches]);
+  }, [filterOptions]);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    let result = batches.filter((b) => {
-      const hay = `${b.title || ""} ${b.cropName || ""} ${b.district || ""} ${b.farmName || ""}`.toLowerCase();
-      if (q && !hay.includes(q)) return false;
-      if (category !== "all" && b.cropName !== category) return false;
-      if (district !== "all" && b.district !== district) return false;
-      return true;
-    });
-
-    if (sort === "oldest") {
-      result = [...result].sort((a, b) => new Date(a.harvestDate || 0).getTime() - new Date(b.harvestDate || 0).getTime());
-    } else if (sort === "price-asc") {
-      result = [...result].sort((a, b) => (a.pricePerKg || 0) - (b.pricePerKg || 0));
-    } else if (sort === "price-desc") {
-      result = [...result].sort((a, b) => (b.pricePerKg || 0) - (a.pricePerKg || 0));
-    } else {
-      result = [...result].sort((a, b) => new Date(b.harvestDate || 0).getTime() - new Date(a.harvestDate || 0).getTime());
-    }
-
-    return result;
-  }, [batches, query, category, district, sort]);
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
-  const pagedBatches = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const pagedBatches = batches;
 
   function goToPage(next: number) {
     const safe = Math.min(Math.max(1, next), totalPages);
@@ -395,7 +418,7 @@ function BatchesContent() {
           <div className="rounded-2xl border border-red-200 bg-red-50 px-6 py-10 text-center">
             <p className="text-base font-medium text-red-700">{error}</p>
           </div>
-        ) : filtered.length === 0 ? (
+        ) : batches.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-[#2E8B57]/25 bg-white px-6 py-12 text-center">
             <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-[#EAF5EE] text-[#2E8B57]">
               <Wheat className="size-7" aria-hidden />
@@ -411,9 +434,9 @@ function BatchesContent() {
               <p>
                 Showing{" "}
                 <span className="font-medium text-[#171717]">
-                  {(currentPage - 1) * PAGE_SIZE + 1}-{Math.min(currentPage * PAGE_SIZE, filtered.length)}
+                  {total === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1}-{Math.min(currentPage * PAGE_SIZE, total)}
                 </span>{" "}
-                of <span className="font-medium text-[#171717]">{filtered.length}</span> batches
+                of <span className="font-medium text-[#171717]">{total}</span> batches
               </p>
               <p className="text-xs">Page {currentPage} of {totalPages}</p>
             </div>

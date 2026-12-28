@@ -198,15 +198,22 @@ export function HarvestBatchShowcase() {
         setLoading(true);
         setError(null);
 
-        const response = await fetch(`${API_URL}/api/v1/batches`);
+        const response = await fetch(`${API_URL}/api/v1/batches?limit=6&page=1&sort=harvestDate`);
         if (!response.ok) {
           throw new Error("Could not load harvest batches.");
         }
 
-        const result = (await response.json()) as { data?: Batch[] };
-        const allBatches = Array.isArray(result.data) ? result.data : [];
+        const result = (await response.json()) as {
+          data?: { items?: Batch[] } | Batch[];
+        };
+        const data = result.data;
+        const allBatches = Array.isArray(data)
+          ? data
+          : Array.isArray((data as { items?: Batch[] } | undefined)?.items)
+            ? ((data as { items?: Batch[] }).items ?? [])
+            : [];
 
-        // Show open batches (including sold out) so buyers can see availability.
+        // API returns open batches (including sold out).
         const visibleBatches = allBatches.filter((batch) => batch.status === "open");
 
         if (!cancelled) {
