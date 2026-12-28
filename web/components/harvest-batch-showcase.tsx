@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CalendarDays, Leaf, MapPin, Package, Sprout, Wheat } from "lucide-react";
+import { motion } from "framer-motion";
 
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
@@ -204,7 +205,13 @@ export function HarvestBatchShowcase() {
   return (
     <section className="bg-[#FBF8F6] py-16 sm:py-20">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mx-auto max-w-2xl text-center">
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.35 }}
+          transition={{ duration: 0.6, ease: "easeOut" }}
+          className="mx-auto max-w-2xl text-center"
+        >
           <p className="inline-flex items-center gap-2 rounded-full border border-[#2E8B57]/15 bg-white px-3 py-1 text-xs font-semibold tracking-[0.16em] text-[#2E8B57] uppercase">
             <Sprout className="size-3.5" aria-hidden />
             From Local Farms
@@ -215,7 +222,7 @@ export function HarvestBatchShowcase() {
           <p className="mt-3 text-base leading-relaxed text-[#171717]/70">
             Discover fresh harvests directly from local farmers.
           </p>
-        </div>
+        </motion.div>
 
         {loading ? (
           <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
@@ -239,8 +246,16 @@ export function HarvestBatchShowcase() {
           </div>
         ) : (
           <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {batches.map((batch) => (
-              <BatchCard key={batch._id} batch={batch} />
+            {batches.map((batch, index) => (
+              <motion.div
+                key={batch._id}
+                initial={{ opacity: 0, y: 24 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{ duration: 0.45, delay: index * 0.08, ease: "easeOut" }}
+              >
+                <BatchCard batch={batch} />
+              </motion.div>
             ))}
           </div>
         )}
