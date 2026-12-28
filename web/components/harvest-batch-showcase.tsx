@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 
 import { Badge } from "@/components/ui/badge";
 import { FarmRating } from "@/components/farm-rating";
+import { BatchBookingProgress } from "@/components/batch-booking-progress";
 import { cn } from "@/lib/utils";
 
 type Batch = {
@@ -16,6 +17,7 @@ type Batch = {
   image?: string;
   district?: string;
   harvestDate?: string;
+  totalKg?: number;
   availableKg?: number;
   pricePerKg?: number;
   farmName?: string;
@@ -149,7 +151,7 @@ function BatchCard({ batch }: { batch: Batch }) {
 
         <div className="mt-auto pt-4">
           <div className="flex items-end justify-between gap-3">
-            <div>
+            <div className="w-full">
               <p className="text-[11px] font-medium tracking-wide text-[#171717]/50 uppercase">Price</p>
               <div className="flex items-center justify-between gap-2">
                 <p className="text-xl font-bold text-[#2C8351]">
@@ -160,6 +162,7 @@ function BatchCard({ batch }: { batch: Batch }) {
                   <span className="text-xs font-semibold text-[#B42318]">Sold out</span>
                 ) : null}
               </div>
+              <BatchBookingProgress totalKg={batch.totalKg} availableKg={batch.availableKg} />
             </div>
           </div>
 

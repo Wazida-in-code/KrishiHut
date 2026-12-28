@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -6,6 +6,7 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, Leaf, MapPin, Package, Search, Sprout, Wheat } from "lucide-react";
 
 import { FarmRating } from "@/components/farm-rating";
+import { BatchBookingProgress } from "@/components/batch-booking-progress";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,6 +20,7 @@ type Batch = {
   image?: string;
   district?: string;
   harvestDate?: string;
+  totalKg?: number;
   availableKg?: number;
   pricePerKg?: number;
   farmName?: string;
@@ -124,6 +126,8 @@ function BatchCard({ batch }: { batch: Batch }) {
               <span className="text-xs font-semibold text-[#B42318]">Sold out</span>
             ) : null}
           </div>
+
+          <BatchBookingProgress totalKg={batch.totalKg} availableKg={batch.availableKg} />
           {isHarvestPassed ? (
             <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
               The harvest date has passed. Orders are closed.
