@@ -327,7 +327,7 @@ export default function MyBatchesPage() {
         delete: { url: `${API_URL}/api/v1/batches/mine/${batch._id}`, method: "DELETE", success: "Batch deleted." },
       };
       const { url, method, success } = config[action];
-      const res = await fetch(url, { method, credentials: "include" });
+      const res = await authFetch(url, { method, credentials: "include" });
       const body = (await res.json().catch(() => null)) as { success?: boolean; message?: string } | null;
       if (!res.ok || !body?.success) {
         throw new Error(body?.message || "Action failed.");

@@ -199,7 +199,7 @@ export default function AddBatchPage() {
     try {
       const cropName = crops.find((c) => c.id === form.cropId)?.name || "fresh produce";
       const prompt = `Write a short, clear, friendly description (2-3 sentences) for a harvest pre-order batch on KrishiHut in Bangladesh. Crop: ${cropName}. District: ${form.district || "Bangladesh"}. Title: ${form.title || cropName}. Mention freshness and pre-order. Plain text only.`;
-      const res = await authFetch(`${API_URL}/api/v1/ai/chat`, {
+      const res = await authFetch(`${API_URL}/api/v1/chats`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },

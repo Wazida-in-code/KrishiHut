@@ -43,7 +43,7 @@ export async function getAdminUsers(params: {
   if (params.role) search.set("role", params.role);
 
   try {
-    const response = await fetch(
+    const response = await authFetch(
       `${API_URL}/api/v1/admin/users?${search.toString()}`,
       {
         method: "GET",

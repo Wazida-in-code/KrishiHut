@@ -83,14 +83,14 @@ export async function ensureAccessToken(): Promise<string | null> {
 export async function getAuthHeaders(extra: Record<string, string> = {}): Promise<Record<string, string>> {
   const token = await ensureAccessToken();
   if (!token) return { ...extra };
-  return { ...extra, Authorization: Bearer  };
+  return { ...extra, Authorization: `Bearer ${token}` };
 }
 
 /** Fetch wrapper for protected API requests. Adds Bearer token and retries once on 401. */
 export async function authFetch(input: string, init: RequestInit = {}): Promise<Response> {
   const makeRequest = async (token: string | null) => {
     const headers = new Headers(init.headers ?? {});
-    if (token) headers.set("Authorization", Bearer );
+    if (token) headers.set("Authorization", `Bearer ${token}`);
     return fetch(input, { ...init, headers });
   };
 
