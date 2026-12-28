@@ -5,6 +5,7 @@ import { toNodeHandler } from 'better-auth/node';
 import auth from './modules/auth/auth.ts';
 import { authTokenRouter } from './modules/auth/auth-token.route.ts';
 import router from './routes/index.ts';
+import { errorHandler } from './middleware/error-handler.ts';
 
 const app: Express = express();
 
@@ -33,6 +34,9 @@ app.use('/api/v1', router)
 app.get('/', (req: Request, res: Response) => {
   res.send('Welcome To KrishiHut!');
 });
+
+// Centralized error handler (must be after routes).
+app.use(errorHandler);
 
 // app.listen(3000);
 

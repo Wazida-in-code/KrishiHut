@@ -15,8 +15,8 @@ const getMyPayments = async (req: AuthRequest, res: Response) => {
   try {
     const items = await paymentService.loadBuyerPayments(user.email);
     return res.status(200).json({ success: true, message: "Payments loaded.", data: { items } });
-  } catch (error) {
-    console.error("Loading payments failed:", error);
+  } catch {
+    console.error("Loading payments failed.");
     return res.status(500).json({ success: false, message: "Could not load payments." });
   }
 };
@@ -33,8 +33,8 @@ const init = async (req: AuthRequest, res: Response) => {
   try {
     const result = await paymentService.initPayment((req.body ?? {}) as Record<string, unknown>, user);
     return res.status(result.status).json(result.body);
-  } catch (error) {
-    console.error("Payment init failed:", error);
+  } catch {
+    console.error("Payment init failed.");
     return res.status(500).json({ success: false, message: "Payment initiation failed." });
   }
 };
@@ -66,8 +66,8 @@ const ipn = async (req: Request, res: Response) => {
   try {
     const result = await paymentService.processIpn((req.body ?? {}) as Record<string, unknown>);
     return res.status(result.status).json(result.body);
-  } catch (error) {
-    console.error("IPN processing failed:", error);
+  } catch {
+    console.error("IPN processing failed.");
     return res.status(500).json({ success: false, message: "IPN processing failed." });
   }
 };

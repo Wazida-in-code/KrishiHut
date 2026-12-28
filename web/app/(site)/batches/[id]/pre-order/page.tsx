@@ -291,7 +291,6 @@ export default function PreOrderPage() {
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    console.log("Pay Now clicked");
     if (submittingRef.current || submitting) return; // no duplicate submissions
 
     const nextErrors = validate();
@@ -359,7 +358,6 @@ export default function PreOrderPage() {
           window.location.href = payBody.url;
           return;
         }
-        console.log(payBody);
       } catch {
         // Payment init failed; show the created-order confirmation instead.
       }
