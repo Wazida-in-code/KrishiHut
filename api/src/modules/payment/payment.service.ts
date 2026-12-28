@@ -1,7 +1,8 @@
 ﻿import "dotenv/config";
 // @ts-expect-error - sslcommerz-lts ships without TypeScript declarations.
 import SSLCommerzPayment from "sslcommerz-lts";
-import { ObjectId } from "mongodb";
+import { ObjectId, type ClientSession } from "mongodb";
+import { db } from "../../config/db.ts";
 import { batchCollection } from "../batches/batches.model.ts";
 import { ordersCollection } from "../orders/orders.model.ts";
 import { ensurePaymentIndexes, paymentsCollection, type PaymentStatus } from "./payment.model.ts";
@@ -11,6 +12,39 @@ type ServiceResult = {
   body: { success: boolean; message: string; data?: unknown; errors?: string[] };
 };
 
+type SessionUser = {
+  id: string;
+  role: string;
+  email: string;
+  name: string;
+  isVerified: boolean;
+};
+
+type GatewayResult = {
+  status: "VALID" | "VALIDATED" | "FAILED" | "CANCELLED";
+  tranId: string;
+  currency: string;
+  amount: number;
+  valId?: string;
+  cardType?: string;
+};
+
+type PaymentRecord = {
+  orderId: ObjectId;
+  batchId: ObjectId;
+  tranId: string;
+  valId?: string;
+  amount: number;
+  status: PaymentStatus;
+  cardType?: string;
+  buyerEmail: string;
+  operatorEmail: string;
+  cropName: string;
+};
+
+const ALREADY_RESULT: ServiceResult = { status: 200, body: { success: true, message: "IPN already processed." } };
+const OK_RESULT: ServiceResult = { status: 200, body: { success: true, message: "IPN processed" } };
+
 const getSSLCz = () =>
   new SSLCommerzPayment(
     process.env.SSLCOMMERZ_STORE_ID,
@@ -19,6 +53,7 @@ const getSSLCz = () =>
   );
 
 const asString = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+const normalizeEmail = (value: unknown): string => asString(value).toLowerCase();
 
 const asAmount = (value: unknown): number => {
   if (typeof value === "number") return value;
@@ -26,14 +61,43 @@ const asAmount = (value: unknown): number => {
   return NaN;
 };
 
-const loadAllPayments = async () => {
-  const cursor = paymentsCollection.find();
-  const result = await cursor.toArray();
-  return result;
+const asRecord = (value: unknown): Record<string, unknown> | null =>
+  typeof value === "object" && value !== null && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null;
+
+const isValidStatus = (status: string): status is "VALID" | "VALIDATED" => {
+  return status === "VALID" || status === "VALIDATED";
 };
 
-const initPayment = async (paymentData: Record<string, unknown>) => {
-  console.log("Payment init data:", paymentData);
+// Buyers only see their own payment records (safe fields only).
+const loadBuyerPayments = async (email: string) => {
+  const buyerEmail = normalizeEmail(email);
+  if (!buyerEmail) return [];
+
+  return paymentsCollection
+    .find(
+      { buyerEmail },
+      {
+        projection: {
+          orderId: 1,
+          batchId: 1,
+          tranId: 1,
+          amount: 1,
+          currency: 1,
+          status: 1,
+          createdAt: 1,
+        },
+      }
+    )
+    .sort({ createdAt: -1 })
+    .toArray();
+};
+
+const initPayment = async (paymentData: Record<string, unknown>, user: SessionUser) => {
+  if (user.role !== "user") {
+    return { status: 403, body: { success: false, message: "Buyer access required." } };
+  }
 
   const orderId = typeof paymentData?.orderId === "string" ? paymentData.orderId : "";
   if (!ObjectId.isValid(orderId)) {
@@ -45,10 +109,32 @@ const initPayment = async (paymentData: Record<string, unknown>) => {
     return { status: 404, body: { success: false, message: "Order not found." } };
   }
 
-  const total_amount = Number(order.quantityKg) * Number(order.pricePerKg) + Number(order.deliveryCharge);
-  const tran_id = order.tranId; // use stored order tranId so callback can match this order
+  // Ownership comes from the BetterAuth session, never from the request body.
+  if (normalizeEmail(order.buyerEmail) !== normalizeEmail(user.email)) {
+    return { status: 403, body: { success: false, message: "You do not have access to this order." } };
+  }
 
-  console.log("Payment init order:", { orderId: order._id?.toString(), total_amount, tran_id });
+  if (
+    order.paymentStatus === "paid" ||
+    ["confirmed", "dispatched", "delivered", "cancelled"].includes(String(order.status))
+  ) {
+    return { status: 409, body: { success: false, message: "Payment is not available for this order." } };
+  }
+
+  const batch = await batchCollection.findOne({ _id: order.batchId });
+  const harvestDate = batch?.harvestDate ? new Date(String(batch.harvestDate)) : null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (harvestDate && !Number.isNaN(harvestDate.getTime()) && harvestDate < today) {
+    return { status: 409, body: { success: false, message: "The harvest date for this batch has passed." } };
+  }
+
+  const total_amount = Number(order.totalAmount);
+  if (!Number.isFinite(total_amount) || total_amount <= 0) {
+    return { status: 400, body: { success: false, message: "Order total is invalid." } };
+  }
+
+  const tran_id = order.tranId; // use stored order tranId so callback can match this order
 
   const data = {
     total_amount,
@@ -83,17 +169,67 @@ const initPayment = async (paymentData: Record<string, unknown>) => {
 
   const apiResponse = await getSSLCz().init(data);
   const GatewayPageURL = apiResponse.GatewayPageURL;
-  console.log("Redirecting to: ", GatewayPageURL);
   return { status: 200, body: { success: true, url: GatewayPageURL } };
 };
 
-const isValidStatus = (status: string): status is "VALID" | "VALIDATED" => {
-  return status === "VALID" || status === "VALIDATED";
+/** Accepts both flat gateway responses and `{ status: "SUCCESS", data: { ... } }` query envelopes. */
+const parseGatewayResult = (response: unknown, source: "validate" | "query"): GatewayResult | null => {
+  const res = asRecord(response);
+  if (!res || response instanceof Error) return null;
+
+  const inner = asRecord(res.data) ?? res;
+  let status = asString(inner.status ?? inner.payment_status ?? inner.trans_status).toUpperCase();
+  if (source === "query" && status === "SUCCESS") {
+    status = asString(inner.payment_status ?? inner.trans_status ?? inner.status).toUpperCase();
+  }
+  // Validation API is only for successful transactions; failed/cancelled must be confirmed by query API.
+  if (source === "validate" && !isValidStatus(status)) return null;
+
+  const tranId = asString(inner.tran_id ?? res.tran_id);
+  const currency = asString(inner.currency ?? res.currency).toUpperCase();
+  const amount = asAmount(inner.amount ?? inner.currency_amount ?? res.amount ?? res.currency_amount);
+
+  if (!tranId || !currency || !Number.isFinite(amount)) return null;
+  if (!["VALID", "VALIDATED", "FAILED", "CANCELLED"].includes(status)) return null;
+
+  return {
+    status: status as GatewayResult["status"],
+    tranId,
+    currency,
+    amount,
+    valId: asString(inner.val_id ?? res.val_id) || undefined,
+    cardType: asString(inner.card_type ?? res.card_type) || undefined,
+  };
+};
+
+/** Fetches the authoritative transaction status from SSLCommerz; never trusts the incoming IPN status. */
+const fetchGatewayResult = async (
+  tranId: string,
+  valId: string,
+  cardType: string | undefined,
+  incomingStatus: string
+): Promise<GatewayResult | null> => {
+  const useValidation = Boolean(valId) && incomingStatus !== "FAILED" && incomingStatus !== "CANCELLED";
+
+  try {
+    if (useValidation) {
+      const response = await getSSLCz().validate({ val_id: valId });
+      const result = parseGatewayResult(response, "validate");
+      return result ? { ...result, valId, cardType: result.cardType ?? cardType } : null;
+    }
+
+    const response = await getSSLCz().transactionQueryByTransactionId({ tran_id: tranId });
+    const result = parseGatewayResult(response, "query");
+    return result ? { ...result, valId: result.valId ?? valId, cardType: result.cardType ?? cardType } : null;
+  } catch (error) {
+    console.error("SSLCommerz gateway query failed:", error);
+    return null;
+  }
 };
 
 /**
  * IPN is the only authoritative path that confirms payment and deducts stock (docs/06 §7.1, docs/07 PR-05..PR-12).
- * Validates amount, currency (BDT), and transaction ID against the stored order, then applies the result once.
+ * Every IPN is checked against SSLCommerz, then matched against the stored order.
  */
 const processIpn = async (payload: Record<string, unknown>): Promise<ServiceResult> => {
   await ensurePaymentIndexes();
@@ -102,8 +238,8 @@ const processIpn = async (payload: Record<string, unknown>): Promise<ServiceResu
   const valId = asString(payload.val_id);
   const currency = asString(payload.currency).toUpperCase();
   const amount = asAmount(payload.amount);
-  const gatewayStatus = asString(payload.status).toUpperCase();
   const cardType = asString(payload.card_type) || undefined;
+  const incomingStatus = asString(payload.status).toUpperCase();
 
   if (!tranId) {
     return { status: 400, body: { success: false, message: "Invalid IPN payload.", errors: ["tran_id is required."] } };
@@ -120,178 +256,155 @@ const processIpn = async (payload: Record<string, unknown>): Promise<ServiceResu
     return { status: 404, body: { success: false, message: "Order not found for this transaction." } };
   }
 
-  // Idempotency: already-processed IPN is acknowledged with no changes (docs/07 PR-07, SK-06).
-  const existingPayment = await paymentsCollection.findOne({ tranId });
-  if (existingPayment?.status === "VALID") {
-    // Repair order flags if a previous attempt recorded payment but missed the order update.
-    if (!(order.paymentStatus === "paid" && order.status === "confirmed")) {
-      await ordersCollection.updateOne(
-        { _id: order._id },
-        { $set: { paymentStatus: "paid", status: "confirmed" } }
-      );
-    }
-    return { status: 200, body: { success: true, message: "IPN already processed." } };
-  }
-  if (order.paymentStatus === "paid" && order.status === "confirmed") {
-    return { status: 200, body: { success: true, message: "IPN already processed." } };
-  }
-
-  // Amount and transaction must match the stored order (docs/07 PR-06).
   const orderTotal = Number(order.totalAmount);
-  if (!Number.isFinite(orderTotal) || Math.abs(orderTotal - amount) > 0.01) {
+  if (!Number.isFinite(orderTotal) || orderTotal <= 0 || Math.abs(orderTotal - amount) > 0.01) {
     return {
       status: 400,
       body: { success: false, message: "Payment validation failed.", errors: ["Amount does not match the order total."] },
     };
   }
 
-  // Non-success gateway statuses are recorded as failed/cancelled (no stock deduction).
-  if (gatewayStatus === "FAILED" || gatewayStatus === "CANCELLED") {
-    return applyFailedOrCancelled(order._id as ObjectId, order, tranId, valId, amount, cardType, gatewayStatus);
-  }
-
-  if (!valId) {
-    return { status: 400, body: { success: false, message: "Invalid IPN payload.", errors: ["val_id is required for validation."] } };
-  }
-
-  // Server-side validation with SSLCommerz (docs/07 PR-06).
-  let validationRes: Record<string, unknown>;
-  try {
-    validationRes = (await getSSLCz().validate({ val_id: valId })) as Record<string, unknown>;
-  } catch (error) {
-    console.error("SSLCommerz validation request failed:", error);
+  // Authoritative gateway check (validate with val_id, or transaction query when absent / FAILED / CANCELLED).
+  const gateway = await fetchGatewayResult(tranId, valId, cardType, incomingStatus);
+  if (!gateway) {
     return { status: 502, body: { success: false, message: "Payment gateway validation failed." } };
   }
-
-  const validatedStatus = asString(validationRes.status).toUpperCase();
-  const validatedTranId = asString(validationRes.tran_id);
-  const validatedCurrency = asString(validationRes.currency).toUpperCase();
-  const validatedAmount = asAmount(validationRes.amount ?? validationRes.currency_amount);
-
-  if (!isValidStatus(validatedStatus)) {
-    return applyFailedOrCancelled(order._id as ObjectId, order, tranId, valId, amount, cardType, gatewayStatus || validatedStatus);
-  }
-
-  // Re-check the validated payload against the stored order (defense in depth).
-  if (validatedTranId && validatedTranId !== tranId) {
-    return { status: 400, body: { success: false, message: "Payment validation failed.", errors: ["Transaction ID mismatch."] } };
-  }
-  if (validatedCurrency && validatedCurrency !== "BDT") {
-    return { status: 400, body: { success: false, message: "Payment validation failed.", errors: ["Currency mismatch."] } };
-  }
-  if (Number.isFinite(validatedAmount) && Math.abs(validatedAmount - orderTotal) > 0.01) {
-    return { status: 400, body: { success: false, message: "Payment validation failed.", errors: ["Validated amount mismatch."] } };
-  }
-
-  // Atomic stock deduction — only after successful validation (docs/07 SK-01..SK-04).
-  const stockResult = await batchCollection.findOneAndUpdate(
-    { _id: order.batchId, status: "open", availableKg: { $gte: Number(order.quantityKg) } },
-    { $inc: { availableKg: -Number(order.quantityKg) } },
-    { returnDocument: "after" }
-  );
-
-  if (!stockResult) {
-    // No match: sold out or batch not open — do not confirm payment (docs/07 SK-04).
-    await recordPayment({
-      orderId: order._id as ObjectId,
-      batchId: order.batchId as ObjectId,
-      tranId,
-      valId,
-      amount,
-      status: "FAILED",
-      cardType,
-      buyerEmail: order.buyerEmail,
-      operatorEmail: order.operatorEmail,
-      cropName: String(order.cropName ?? ""),
-    });
-    await ordersCollection.updateOne(
-      { _id: order._id, paymentStatus: { $ne: "paid" } },
-      { $set: { status: "failed", paymentStatus: "unpaid" } }
-    );
+  if (gateway.tranId !== tranId || gateway.currency !== "BDT" || Math.abs(gateway.amount - orderTotal) > 0.01) {
     return {
-      status: 409,
-      body: { success: false, message: "Payment could not be confirmed because the batch is no longer available." },
+      status: 400,
+      body: { success: false, message: "Payment validation failed.", errors: ["Gateway transaction does not match the order."] },
     };
   }
 
-  try {
-    await recordPayment({
-      orderId: order._id as ObjectId,
-      batchId: order.batchId as ObjectId,
-      tranId,
-      valId,
-      amount,
-      status: "VALID",
-      cardType,
-      buyerEmail: order.buyerEmail,
-      operatorEmail: order.operatorEmail,
-      cropName: String(order.cropName ?? ""),
-    });
-  } catch (error) {
-    // Unique tranId guard: a concurrent duplicate insert means it's already processed.
-    if (isDuplicateKeyError(error)) {
-      return { status: 200, body: { success: true, message: "IPN already processed." } };
+  const paymentForOrder: Omit<PaymentRecord, "status"> = {
+    orderId: order._id as ObjectId,
+    batchId: order.batchId as ObjectId,
+    tranId,
+    valId: gateway.valId,
+    amount: orderTotal,
+    cardType: gateway.cardType,
+    buyerEmail: order.buyerEmail,
+    operatorEmail: order.operatorEmail,
+    cropName: String(order.cropName ?? ""),
+  };
+
+  // Idempotency: already-processed IPN is acknowledged with no changes (docs/07 PR-07, SK-06).
+  const existingPayment = await paymentsCollection.findOne({ tranId });
+  if (existingPayment?.status === "VALID") {
+    if (!(order.paymentStatus === "paid" && order.status === "confirmed")) {
+      await ordersCollection.updateOne(
+        { _id: order._id, paymentStatus: { $ne: "paid" } },
+        { $set: { paymentStatus: "paid", status: "confirmed" } }
+      );
     }
-    throw error;
+    return ALREADY_RESULT;
+  }
+  if (order.paymentStatus === "paid" && order.status === "confirmed") {
+    // Recovery: order was confirmed but the payment record is missing.
+    await recordPaymentSafely({ ...paymentForOrder, status: "VALID" });
+    return ALREADY_RESULT;
   }
 
-  await ordersCollection.updateOne(
-    { _id: order._id },
-    { $set: { paymentStatus: "paid", status: "confirmed" } }
-  );
+  if (gateway.status === "FAILED" || gateway.status === "CANCELLED") {
+    return applyFailedOrCancelled(order._id as ObjectId, paymentForOrder, gateway.status);
+  }
+  if (!isValidStatus(gateway.status)) {
+    return { status: 400, body: { success: false, message: "Payment validation failed." } };
+  }
 
-  return { status: 200, body: { success: true, message: "IPN processed" } };
+  return completeValidPayment(order, paymentForOrder);
+};
+
+/** MongoDB Atlas transaction: claim order + deduct stock + save VALID payment together. */
+const completeValidPayment = async (
+  order: { _id?: ObjectId; batchId: ObjectId; quantityKg: number },
+  paymentForOrder: Omit<PaymentRecord, "status">
+): Promise<ServiceResult> => {
+  const session = db.client.startSession();
+  const state: { outcome: "ok" | "already" | "stock_unavailable" } = { outcome: "already" };
+
+  try {
+    await session.withTransaction(async () => {
+      // Claim the order atomically so duplicate IPNs cannot both deduct stock.
+      const claimedOrder = await ordersCollection.findOneAndUpdate(
+        { _id: order._id, paymentStatus: "unpaid", status: { $in: ["pending", "failed"] } },
+        { $set: { status: "confirmed", paymentStatus: "paid" } },
+        { returnDocument: "after", session }
+      );
+      if (!claimedOrder) {
+        state.outcome = "already";
+        return;
+      }
+
+      // Atomic stock deduction — only after successful validation (docs/07 SK-01..SK-04).
+      const stockResult = await batchCollection.findOneAndUpdate(
+        { _id: order.batchId, status: "open", availableKg: { $gte: Number(order.quantityKg) } },
+        { $inc: { availableKg: -Number(order.quantityKg) } },
+        { returnDocument: "after", session }
+      );
+
+      if (!stockResult) {
+        // No match: sold out or batch not open — do not confirm payment.
+        await ordersCollection.updateOne(
+          { _id: order._id },
+          { $set: { status: "failed", paymentStatus: "unpaid" } },
+          { session }
+        );
+        await recordPayment({ ...paymentForOrder, status: "FAILED" }, session);
+        state.outcome = "stock_unavailable";
+        return;
+      }
+
+      await recordPayment({ ...paymentForOrder, status: "VALID" }, session);
+      state.outcome = "ok";
+    });
+
+    if (state.outcome === "stock_unavailable") {
+      return {
+        status: 409,
+        body: { success: false, message: "Payment could not be confirmed because the batch is no longer available." },
+      };
+    }
+    return state.outcome === "ok" ? OK_RESULT : ALREADY_RESULT;
+  } finally {
+    await session.endSession();
+  }
 };
 
 async function applyFailedOrCancelled(
   orderObjectId: ObjectId,
-  order: { _id?: ObjectId; batchId: ObjectId; buyerEmail: string; operatorEmail: string; cropName: unknown; paymentStatus: string },
-  tranId: string,
-  valId: string,
-  amount: number,
-  cardType: string | undefined,
-  gatewayStatus: string
+  paymentForOrder: Omit<PaymentRecord, "status">,
+  gatewayStatus: "FAILED" | "CANCELLED"
 ): Promise<ServiceResult> {
-  const status: PaymentStatus = gatewayStatus === "CANCELLED" ? "CANCELLED" : "FAILED";
-
-  await recordPayment({
-    orderId: orderObjectId,
-    batchId: order.batchId as ObjectId,
-    tranId,
-    valId: valId || undefined,
-    amount,
-    status,
-    cardType,
-    buyerEmail: order.buyerEmail,
-    operatorEmail: order.operatorEmail,
-    cropName: String(order.cropName ?? ""),
-  });
-
-  // Never overwrite a paid/confirmed order; failed/cancelled keeps paymentStatus unpaid (docs/07 PR-09).
-  await ordersCollection.updateOne(
-    { _id: orderObjectId, paymentStatus: { $ne: "paid" } },
-    { $set: { status: "failed", paymentStatus: "unpaid" } }
+  // Claim unpaid order atomically so a delayed failure cannot overwrite a paid order.
+  const claimedOrder = await ordersCollection.findOneAndUpdate(
+    { _id: orderObjectId, paymentStatus: "unpaid", status: { $in: ["pending", "failed"] } },
+    { $set: { status: "failed", paymentStatus: "unpaid" } },
+    { returnDocument: "after" }
   );
+  if (!claimedOrder) return ALREADY_RESULT;
 
-  return { status: 200, body: { success: true, message: "IPN processed" } };
+  const recorded = await recordPaymentSafely({ ...paymentForOrder, status: gatewayStatus });
+  return recorded ? OK_RESULT : ALREADY_RESULT;
 }
 
-async function recordPayment(data: {
-  orderId: ObjectId;
-  batchId: ObjectId;
-  tranId: string;
-  valId?: string;
-  amount: number;
-  status: PaymentStatus;
-  cardType?: string;
-  buyerEmail: string;
-  operatorEmail: string;
-  cropName: string;
-}): Promise<void> {
+/** Returns false when a VALID payment already exists for this tranId (no changes). */
+async function recordPaymentSafely(data: PaymentRecord): Promise<boolean> {
+  try {
+    await recordPayment(data);
+    return true;
+  } catch (error) {
+    if (isDuplicateKeyError(error)) return false;
+    throw error;
+  }
+}
+
+async function recordPayment(data: PaymentRecord, session?: ClientSession): Promise<void> {
   await ensurePaymentIndexes();
 
+  // Never overwrite an already VALID payment with a later failed/cancelled IPN.
   await paymentsCollection.updateOne(
-    { tranId: data.tranId },
+    { tranId: data.tranId, status: { $ne: "VALID" } },
     {
       $set: {
         orderId: data.orderId,
@@ -302,13 +415,13 @@ async function recordPayment(data: {
         currency: "BDT",
         status: data.status,
         cardType: data.cardType,
-        buyerEmail: data.buyerEmail,
+        buyerEmail: normalizeEmail(data.buyerEmail),
         operatorEmail: data.operatorEmail,
         cropName: data.cropName,
       },
       $setOnInsert: { createdAt: new Date() },
     },
-    { upsert: true }
+    { upsert: true, session }
   );
 }
 
@@ -317,7 +430,7 @@ function isDuplicateKeyError(error: unknown): boolean {
 }
 
 export default {
-  loadAllPayments,
+  loadBuyerPayments,
   initPayment,
   processIpn,
 };

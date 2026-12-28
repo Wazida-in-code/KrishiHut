@@ -1,16 +1,37 @@
 ﻿import type { Request, Response } from "express";
+import type { AuthRequest } from "../../middleware/auth.ts";
 import paymentService from "./payment.service.ts";
 
-const getAllPayments = async (req: Request, res: Response) => {
-  const payments = await paymentService.loadAllPayments();
-  res.send({
-    data: payments,
-  });
+// Buyer-scoped payment history (requireAuth + buyer role + own records only).
+const getMyPayments = async (req: AuthRequest, res: Response) => {
+  const user = req.user;
+  if (!user) {
+    return res.status(401).json({ success: false, message: "Authentication required." });
+  }
+  if (user.role !== "user") {
+    return res.status(403).json({ success: false, message: "Buyer access required." });
+  }
+
+  try {
+    const items = await paymentService.loadBuyerPayments(user.email);
+    return res.status(200).json({ success: true, message: "Payments loaded.", data: { items } });
+  } catch (error) {
+    console.error("Loading payments failed:", error);
+    return res.status(500).json({ success: false, message: "Could not load payments." });
+  }
 };
 
-const init = async (req: Request, res: Response) => {
+const init = async (req: AuthRequest, res: Response) => {
+  const user = req.user;
+  if (!user) {
+    return res.status(401).json({ success: false, message: "Authentication required." });
+  }
+  if (user.role !== "user") {
+    return res.status(403).json({ success: false, message: "Buyer access required." });
+  }
+
   try {
-    const result = await paymentService.initPayment((req.body ?? {}) as Record<string, unknown>);
+    const result = await paymentService.initPayment((req.body ?? {}) as Record<string, unknown>, user);
     return res.status(result.status).json(result.body);
   } catch (error) {
     console.error("Payment init failed:", error);
@@ -18,68 +39,25 @@ const init = async (req: Request, res: Response) => {
   }
 };
 
-// Browser redirect only in deployed/public setups (docs/06 §7.2, docs/07 PR-05).
-// Localhost fallback: SSLCommerz IPN cannot reach localhost, so for local testing we run the
-// same validated confirmation flow here too. IPN remains the authoritative path and is not removed.
+// Browser redirect only (docs/06 §7.2): never validates or writes payment state.
 const success = async (req: Request, res: Response) => {
   const payload = (req.body ?? {}) as Record<string, unknown>;
   const tranId = payload?.tran_id;
   const q = tranId ? `?tran_id=${encodeURIComponent(String(tranId))}` : "";
-
-  const serverHost = process.env.SERVER_HOST_URL || "http://localhost:5000";
-  const isLocalHost = serverHost.includes("localhost") || serverHost.includes("127.0.0.1");
-  if (isLocalHost) {
-    try {
-      const result = await paymentService.processIpn(payload);
-      const ok = result.status >= 200 && result.status < 300 && result.body.success;
-      const target = ok ? "success" : "fail";
-      return res.redirect(`${process.env.CLIENT_HOST_URL || "http://localhost:3000"}/payment/${target}${q}`);
-    } catch (error) {
-      console.error("Local payment success validation failed:", error);
-      return res.redirect(`${process.env.CLIENT_HOST_URL || "http://localhost:3000"}/payment/fail${q}`);
-    }
-  }
-
   return res.redirect(`${process.env.CLIENT_HOST_URL || "http://localhost:3000"}/payment/success${q}`);
 };
 
 const fail = async (req: Request, res: Response) => {
-  console.log("fail on server", req.body);
   const payload = (req.body ?? {}) as Record<string, unknown>;
   const tranId = payload?.tran_id;
   const q = tranId ? `?tran_id=${encodeURIComponent(String(tranId))}` : "";
-
-  const serverHost = process.env.SERVER_HOST_URL || "http://localhost:5000";
-  const isLocalHost = serverHost.includes("localhost") || serverHost.includes("127.0.0.1");
-  if (isLocalHost) {
-    try {
-      // Reuse the same validation/recording logic for local testing (IPN still exists).
-      await paymentService.processIpn({ ...payload, status: payload.status || "FAILED" });
-    } catch (error) {
-      console.error("Local payment fail handling error:", error);
-    }
-  }
-
   return res.redirect(`${process.env.CLIENT_HOST_URL || "http://localhost:3000"}/payment/fail${q}`);
 };
 
 const cancel = async (req: Request, res: Response) => {
-  console.log("cancel on server", req.body);
   const payload = (req.body ?? {}) as Record<string, unknown>;
   const tranId = payload?.tran_id;
   const q = tranId ? `?tran_id=${encodeURIComponent(String(tranId))}` : "";
-
-  const serverHost = process.env.SERVER_HOST_URL || "http://localhost:5000";
-  const isLocalHost = serverHost.includes("localhost") || serverHost.includes("127.0.0.1");
-  if (isLocalHost) {
-    try {
-      // Reuse the same validation/recording logic for local testing (IPN still exists).
-      await paymentService.processIpn({ ...payload, status: payload.status || "CANCELLED" });
-    } catch (error) {
-      console.error("Local payment cancel handling error:", error);
-    }
-  }
-
   return res.redirect(`${process.env.CLIENT_HOST_URL || "http://localhost:3000"}/payment/cancel${q}`);
 };
 
@@ -95,7 +73,7 @@ const ipn = async (req: Request, res: Response) => {
 };
 
 export default {
-  getAllPayments,
+  getMyPayments,
   init,
   success,
   fail,
