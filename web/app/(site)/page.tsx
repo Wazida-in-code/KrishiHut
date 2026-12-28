@@ -1,5 +1,6 @@
 ﻿import { HarvestBatchShowcase } from "@/components/harvest-batch-showcase"
 import { HomeHero } from "@/components/home-hero"
+import { HomeWhyUs } from "@/components/home-why-us"
 import { HomeWorkflow } from "@/components/home-workflow"
 
 export default function Page() {
@@ -8,6 +9,7 @@ export default function Page() {
       <HomeHero />
       <HarvestBatchShowcase />
       <HomeWorkflow />
+      <HomeWhyUs />
     </>
   )
 }
