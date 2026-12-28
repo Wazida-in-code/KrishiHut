@@ -108,10 +108,24 @@ function getProgressLabel(status: OrderStatus): string {
   return "Pending";
 }
 
-function ProgressIndicator({ status }: { status: OrderStatus }) {
+function ProgressIndicator({ status, paymentStatus }: { status: OrderStatus; paymentStatus: PaymentStatus }) {
   const activeStep = getProgressStep(status);
   const isProblem = status === "failed" || status === "cancelled";
   const isPending = status === "pending";
+
+  // Unpaid orders should not show the 1-2-3 delivery progress.
+  if (paymentStatus === "unpaid") {
+    return (
+      <span
+        className={[
+          "inline-flex items-center rounded-full px-3 py-1.5 text-xs font-medium",
+          status === "failed" ? "bg-[#FFF1F0] text-[#B42318]" : "bg-[#F7F3EA] text-[#7A6A52]",
+        ].join(" ")}
+      >
+        {getProgressLabel(status)}
+      </span>
+    );
+  }
 
   return (
     <div className="inline-flex items-center gap-2 rounded-full bg-[#F6FAF6] px-2.5 py-1.5">
@@ -273,7 +287,17 @@ function OrderDetailsDialog({
                 <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-[#171717]/45">
                   Order progress
                 </p>
-                <ProgressIndicator status={item.status} />
+                <ProgressIndicator status={item.status} paymentStatus={item.paymentStatus} />
+                {item.status === "cancelled" && item.paymentStatus === "refund_pending" ? (
+                  <p className="mt-3 rounded-xl border border-[#F3D8C7] bg-[#FFF8F3] px-3 py-2 text-xs leading-relaxed text-[#9A4A1E]">
+                    The farmer cancelled this batch. Your payment is marked for refund review.
+                  </p>
+                ) : null}
+                {item.status === "failed" && item.paymentStatus === "unpaid" ? (
+                  <p className="mt-3 rounded-xl border border-[#F0D6D4] bg-[#FFF8F7] px-3 py-2 text-xs leading-relaxed text-[#A14A43]">
+                    Payment failed. This order was not confirmed and no payment was completed.
+                  </p>
+                ) : null}
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
@@ -497,6 +521,12 @@ export function OrdersTable() {
                       <div className="min-w-0">
                         <p className="truncate font-medium text-[#171717]">{getName(item)}</p>
                         <p className="truncate text-xs text-[#171717]/55">{item.season ? `Season: ${item.season}` : "Season: —"}</p>
+                        {item.status === "cancelled" && item.paymentStatus === "refund_pending" ? (
+                          <p className="mt-1 text-xs text-[#B45309]">Farmer cancelled this batch. Refund pending.</p>
+                        ) : null}
+                        {item.status === "failed" && item.paymentStatus === "unpaid" ? (
+                          <p className="mt-1 text-xs text-[#B42318]">Payment failed. Order not confirmed.</p>
+                        ) : null}
                       </div>
                     </div>
                   </TableCell>
@@ -505,7 +535,7 @@ export function OrdersTable() {
                   <TableCell className="text-right font-medium text-[#171717]">{formatMoney(item.totalAmount)}</TableCell>
                   <TableCell className="text-[#171717]/75">{formatDate(item.harvestDate)}</TableCell>
                   <TableCell>
-                    <ProgressIndicator status={item.status} />
+                    <ProgressIndicator status={item.status} paymentStatus={item.paymentStatus} />
                   </TableCell>
                   <TableCell>{paymentBadge(item.paymentStatus)}</TableCell>
                 </TableRow>
