@@ -71,6 +71,7 @@ function BatchCard({ batch }: { batch: Batch }) {
   const farmName = batch.farmName?.trim() || "Local farm";
   const district = batch.district?.trim() || "District not set";
   const image = batch.image?.trim();
+  const isSoldOut = Number(batch.availableKg ?? 0) <= 0;
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#2E8B57]/10 bg-white shadow-[0_8px_30px_-18px_rgba(23,23,23,0.18)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgba(46,139,87,0.28)]">
@@ -101,6 +102,13 @@ function BatchCard({ batch }: { batch: Batch }) {
             Fresh Harvest
           </Badge>
         </div>
+        {isSoldOut ? (
+          <div className="absolute top-3 right-3">
+            <Badge className="border border-[#F2CACA] bg-[#FDECEC] px-2.5 py-1 text-[11px] font-semibold text-[#B42318] shadow-sm">
+              Sold Out
+            </Badge>
+          </div>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col p-4">
@@ -139,10 +147,15 @@ function BatchCard({ batch }: { batch: Batch }) {
           <div className="flex items-end justify-between gap-3">
             <div>
               <p className="text-[11px] font-medium tracking-wide text-[#171717]/50 uppercase">Price</p>
-              <p className="text-xl font-bold text-[#2C8351]">
-                {formatPrice(batch.pricePerKg)}
-                <span className="ml-1 text-sm font-medium text-[#171717]/55">/ kg</span>
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xl font-bold text-[#2C8351]">
+                  {formatPrice(batch.pricePerKg)}
+                  <span className="ml-1 text-sm font-medium text-[#171717]/55">/ kg</span>
+                </p>
+                {isSoldOut ? (
+                  <span className="text-xs font-semibold text-[#B42318]">Sold out</span>
+                ) : null}
+              </div>
             </div>
           </div>
 
@@ -183,13 +196,11 @@ export function HarvestBatchShowcase() {
         const result = (await response.json()) as { data?: Batch[] };
         const allBatches = Array.isArray(result.data) ? result.data : [];
 
-        // Show only active (open) batches that still have quantity available.
-        const availableBatches = allBatches.filter(
-          (batch) => batch.status === "open" && Number(batch.availableKg) > 0
-        );
+        // Show open batches (including sold out) so buyers can see availability.
+        const visibleBatches = allBatches.filter((batch) => batch.status === "open");
 
         if (!cancelled) {
-          setBatches(availableBatches.slice(0, 6));
+          setBatches(visibleBatches.slice(0, 6));
         }
       } catch {
         if (!cancelled) {

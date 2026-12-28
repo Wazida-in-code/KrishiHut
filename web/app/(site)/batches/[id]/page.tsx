@@ -184,14 +184,22 @@ export default function BatchDetailsPage() {
 
   const availableKg = Number(batch?.availableKg ?? 0);
   const isOpen = batch?.status === "open";
-  const canOrder = isOpen && availableKg > 0;
+  const [now] = useState(() => Date.now());
+  const harvestDateValue = batch?.harvestDate ? new Date(batch.harvestDate) : null;
+  const harvestDatePassed =
+    !!harvestDateValue &&
+    !Number.isNaN(harvestDateValue.getTime()) &&
+    harvestDateValue.getTime() < now;
 
   const orderBlockReason = useMemo(() => {
     if (!batch) return null;
     if (batch.status !== "open") return "This batch is not open for pre-orders.";
     if (availableKg <= 0) return "This batch is sold out.";
+    if (harvestDatePassed) return "The harvest date has passed, so pre-ordering is closed.";
     return null;
-  }, [batch, availableKg]);
+  }, [batch, availableKg, harvestDatePassed]);
+
+  const canOrder = isOpen && availableKg > 0 && !harvestDatePassed;
 
   function handlePreOrder() {
     setOrderNote(null);
@@ -309,6 +317,11 @@ export default function BatchDetailsPage() {
                   <Badge className={cn("border px-3 py-1", statusClass(batch.status))}>
                     {statusLabel(batch.status)}
                   </Badge>
+                  {availableKg <= 0 ? (
+                    <Badge className="border border-[#F2CACA] bg-[#FDECEC] px-3 py-1 text-[#B42318] shadow-sm">
+                      Sold Out
+                    </Badge>
+                  ) : null}
                 </div>
               </div>
 

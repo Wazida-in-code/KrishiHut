@@ -56,6 +56,7 @@ function BatchCard({ batch }: { batch: Batch }) {
   const farmName = batch.farmName?.trim() || "Local farm";
   const district = batch.district?.trim() || "District not set";
   const image = batch.image?.trim();
+  const isSoldOut = Number(batch.availableKg ?? 0) <= 0;
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#D7E3D9] bg-white shadow-[0_8px_30px_-18px_rgba(23,23,23,0.18)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgba(46,139,87,0.28)]">
@@ -79,6 +80,13 @@ function BatchCard({ batch }: { batch: Batch }) {
             Fresh Harvest
           </Badge>
         </div>
+        {isSoldOut ? (
+          <div className="absolute top-3 right-3">
+            <Badge className="border border-[#F2CACA] bg-[#FDECEC] px-2.5 py-1 text-[11px] font-semibold text-[#B42318] shadow-sm">
+              Sold Out
+            </Badge>
+          </div>
+        ) : null}
       </div>
 
       <div className="flex flex-1 flex-col p-4">
@@ -103,10 +111,15 @@ function BatchCard({ batch }: { batch: Batch }) {
 
         <div className="mt-auto pt-4">
           <p className="text-[11px] font-medium tracking-wide text-[#171717]/50 uppercase">Price</p>
-          <p className="text-xl font-bold text-[#2C8351]">
-            {formatPrice(batch.pricePerKg)}
-            <span className="ml-1 text-sm font-medium text-[#171717]/55">/ kg</span>
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xl font-bold text-[#2C8351]">
+              {formatPrice(batch.pricePerKg)}
+              <span className="ml-1 text-sm font-medium text-[#171717]/55">/ kg</span>
+            </p>
+            {isSoldOut ? (
+              <span className="text-xs font-semibold text-[#B42318]">Sold out</span>
+            ) : null}
+          </div>
           <Link
             href={`/batches/${encodeURIComponent(String(batch._id))}`}
             className={cn(
@@ -145,8 +158,8 @@ function BatchesContent() {
         if (!response.ok) throw new Error("Could not load batches.");
         const result = (await response.json()) as { data?: Batch[] };
         const all = Array.isArray(result.data) ? result.data : [];
-        const available = all.filter((b) => b.status === "open" && Number(b.availableKg) > 0);
-        if (!cancelled) setBatches(available);
+        const visible = all.filter((b) => b.status === "open");
+        if (!cancelled) setBatches(visible);
       } catch {
         if (!cancelled) setError("We couldn't load harvest batches right now. Please try again in a moment.");
       } finally {

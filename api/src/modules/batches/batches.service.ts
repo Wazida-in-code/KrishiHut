@@ -40,15 +40,21 @@ function attachOperatorRating(
 ) {
   const key = asString(batch.operatorEmail).toLowerCase();
   const rating = ratings.get(key);
+  const availableKg = Number(batch.availableKg ?? 0);
   return {
     ...toPublicBatch(batch),
+    soldOut: availableKg <= 0,
     averageRating: rating?.averageRating ?? null,
     reviewCount: rating?.reviewCount ?? 0,
   };
 }
 
 const loadAllBatches = async () => {
-  const batches = await batchCollection.find().toArray();
+  const now = new Date();
+  const batches = await batchCollection
+    .find({ status: "open", harvestDate: { $gt: now } })
+    .sort({ harvestDate: 1 })
+    .toArray();
   const ratings = await getOperatorRatings();
   return batches.map((batch) => attachOperatorRating(batch as unknown as Record<string, unknown>, ratings));
 };

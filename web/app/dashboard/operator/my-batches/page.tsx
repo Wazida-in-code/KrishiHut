@@ -251,7 +251,11 @@ export default function MyBatchesPage() {
     const pricePerKg = Number(form.pricePerKg);
     const minOrderKg = Number(form.minOrderKg);
     const deliveryCharge = Number(form.deliveryCharge);
+    const soldKg = editBatch
+      ? Math.max(0, Number(editBatch.totalKg ?? 0) - Number(editBatch.availableKg ?? 0))
+      : 0;
     if (!form.totalKg || !Number.isFinite(totalKg) || totalKg <= 0) errs.totalKg = "Total KG must be greater than 0.";
+    else if (totalKg < soldKg) errs.totalKg = `Total KG cannot be less than already sold (${soldKg} kg).`;
     if (!form.pricePerKg || !Number.isFinite(pricePerKg) || pricePerKg <= 0) errs.pricePerKg = "Price per KG must be greater than 0.";
     if (!form.minOrderKg || !Number.isFinite(minOrderKg) || minOrderKg <= 0) errs.minOrderKg = "Minimum order must be greater than 0.";
     if (Number.isFinite(totalKg) && Number.isFinite(minOrderKg) && minOrderKg > totalKg) errs.minOrderKg = "Minimum order cannot exceed total KG.";
@@ -590,7 +594,27 @@ export default function MyBatchesPage() {
 
               <div className="space-y-2">
                 <Label htmlFor="edit-totalKg">Total KG *</Label>
-                <Input id="edit-totalKg" type="number" min="1" step="1" value={editForm.totalKg} onChange={(e) => setEditField("totalKg", e.target.value)} aria-invalid={!!editErrors.totalKg} />
+                {(() => {
+                  const soldKg = editBatch
+                    ? Math.max(0, Number(editBatch.totalKg ?? 0) - Number(editBatch.availableKg ?? 0))
+                    : 0;
+                  return (
+                    <>
+                      <Input
+                        id="edit-totalKg"
+                        type="number"
+                        min={Math.max(1, soldKg)}
+                        step="1"
+                        value={editForm.totalKg}
+                        onChange={(e) => setEditField("totalKg", e.target.value)}
+                        aria-invalid={!!editErrors.totalKg}
+                      />
+                      <p className="text-[11px] text-[#171717]/55">
+                        Already sold: {soldKg.toLocaleString("en-BD")} kg. Total KG cannot go below this.
+                      </p>
+                    </>
+                  );
+                })()}
                 {editErrors.totalKg ? <p className="text-xs text-[#B42318]">{editErrors.totalKg}</p> : null}
               </div>
 
