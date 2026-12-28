@@ -50,9 +50,8 @@ function attachOperatorRating(
 }
 
 const loadAllBatches = async () => {
-  const now = new Date();
   const batches = await batchCollection
-    .find({ status: "open", harvestDate: { $gt: now } })
+    .find({ status: "open" })
     .sort({ harvestDate: 1 })
     .toArray();
   const ratings = await getOperatorRatings();

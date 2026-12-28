@@ -195,7 +195,7 @@ export default function BatchDetailsPage() {
     if (!batch) return null;
     if (batch.status !== "open") return "This batch is not open for pre-orders.";
     if (availableKg <= 0) return "This batch is sold out.";
-    if (harvestDatePassed) return "The harvest date has passed, so pre-ordering is closed.";
+    if (harvestDatePassed) return "The harvest date has passed. Orders are closed.";
     return null;
   }, [batch, availableKg, harvestDatePassed]);
 
@@ -207,7 +207,7 @@ export default function BatchDetailsPage() {
 
     const harvestDate = batch?.harvestDate ? new Date(batch.harvestDate) : null;
     if (harvestDate && !Number.isNaN(harvestDate.getTime()) && harvestDate.getTime() < Date.now()) {
-      setOrderNote("The harvest date has passed, so pre-ordering is closed.");
+      setOrderNote("The harvest date has passed. Orders are closed.");
       return;
     }
 

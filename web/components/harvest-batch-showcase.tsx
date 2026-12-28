@@ -72,6 +72,10 @@ function BatchCard({ batch }: { batch: Batch }) {
   const district = batch.district?.trim() || "District not set";
   const image = batch.image?.trim();
   const isSoldOut = Number(batch.availableKg ?? 0) <= 0;
+  const [now] = useState(() => Date.now());
+  const harvestDate = batch.harvestDate ? new Date(batch.harvestDate) : null;
+  const isHarvestPassed =
+    !!harvestDate && !Number.isNaN(harvestDate.getTime()) && harvestDate.getTime() < now;
 
   return (
     <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#2E8B57]/10 bg-white shadow-[0_8px_30px_-18px_rgba(23,23,23,0.18)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgba(46,139,87,0.28)]">
@@ -158,6 +162,12 @@ function BatchCard({ batch }: { batch: Batch }) {
               </div>
             </div>
           </div>
+
+          {isHarvestPassed ? (
+            <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              The harvest date has passed. Orders are closed.
+            </p>
+          ) : null}
 
           <Link
             href={`/batches/${encodeURIComponent(String(batch._id))}`}
