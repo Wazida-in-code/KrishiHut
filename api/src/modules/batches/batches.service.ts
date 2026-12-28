@@ -12,8 +12,30 @@ class ServiceError extends Error {
   }
 }
 
+function toPublicBatch(batch: Record<string, unknown>) {
+  return {
+    _id: batch._id,
+    cropName: batch.cropName ?? "",
+    category: batch.category ?? "",
+    title: batch.title ?? "",
+    description: batch.description ?? "",
+    image: batch.image ?? "",
+    district: batch.district ?? "",
+    harvestDate: batch.harvestDate,
+    totalKg: batch.totalKg,
+    availableKg: batch.availableKg,
+    pricePerKg: batch.pricePerKg,
+    minOrderKg: batch.minOrderKg,
+    deliveryCharge: batch.deliveryCharge,
+    status: batch.status,
+    farmName: batch.farmName ?? "",
+    operatorName: batch.operatorName ?? "",
+  };
+}
+
 const loadAllBatches = async () => {
-  return batchCollection.find().toArray();
+  const batches = await batchCollection.find().toArray();
+  return batches.map((batch) => toPublicBatch(batch as unknown as Record<string, unknown>));
 };
 
 function asString(value: unknown): string {
@@ -456,8 +478,10 @@ async function loadBatchById(batchId: string) {
     )) as Record<string, unknown> | null;
   }
 
+  const publicBatch = toPublicBatch(batch as unknown as Record<string, unknown>);
+
   return {
-    ...batch,
+    ...publicBatch,
     operator: {
       name: typeof operator?.name === "string" ? operator.name : batch.operatorName || "",
       farmName:

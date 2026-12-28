@@ -206,23 +206,21 @@ const parseGatewayResult = (response: unknown, source: "validate" | "query"): Ga
 const fetchGatewayResult = async (
   tranId: string,
   valId: string,
-  cardType: string | undefined,
-  incomingStatus: string
+  cardType: string | undefined
 ): Promise<GatewayResult | null> => {
-  const useValidation = Boolean(valId) && incomingStatus !== "FAILED" && incomingStatus !== "CANCELLED";
-
   try {
-    if (useValidation) {
+    // Prefer validation API when val_id exists; fall back to transaction query for non-validated/failed/cancelled cases.
+    if (valId) {
       const response = await getSSLCz().validate({ val_id: valId });
       const result = parseGatewayResult(response, "validate");
-      return result ? { ...result, valId, cardType: result.cardType ?? cardType } : null;
+      if (result) return { ...result, valId, cardType: result.cardType ?? cardType };
     }
 
     const response = await getSSLCz().transactionQueryByTransactionId({ tran_id: tranId });
     const result = parseGatewayResult(response, "query");
     return result ? { ...result, valId: result.valId ?? valId, cardType: result.cardType ?? cardType } : null;
-  } catch (error) {
-    console.error("SSLCommerz gateway query failed:", error);
+  } catch {
+    console.error("SSLCommerz gateway verification failed.");
     return null;
   }
 };
@@ -239,37 +237,43 @@ const processIpn = async (payload: Record<string, unknown>): Promise<ServiceResu
   const currency = asString(payload.currency).toUpperCase();
   const amount = asAmount(payload.amount);
   const cardType = asString(payload.card_type) || undefined;
-  const incomingStatus = asString(payload.status).toUpperCase();
 
   if (!tranId) {
+    console.warn("IPN rejected: missing tran_id.");
     return { status: 400, body: { success: false, message: "Invalid IPN payload.", errors: ["tran_id is required."] } };
   }
   if (!Number.isFinite(amount) || amount <= 0) {
+    console.warn("IPN rejected: invalid amount.");
     return { status: 400, body: { success: false, message: "Invalid IPN payload.", errors: ["A valid amount is required."] } };
   }
   if (currency !== "BDT") {
+    console.warn("IPN rejected: invalid currency.");
     return { status: 400, body: { success: false, message: "Invalid IPN payload.", errors: ["Currency must be BDT."] } };
   }
 
   const order = await ordersCollection.findOne({ tranId });
   if (!order) {
+    console.warn("IPN rejected: order not found for transaction.");
     return { status: 404, body: { success: false, message: "Order not found for this transaction." } };
   }
 
   const orderTotal = Number(order.totalAmount);
   if (!Number.isFinite(orderTotal) || orderTotal <= 0 || Math.abs(orderTotal - amount) > 0.01) {
+    console.warn("IPN rejected: amount mismatch.");
     return {
       status: 400,
       body: { success: false, message: "Payment validation failed.", errors: ["Amount does not match the order total."] },
     };
   }
 
-  // Authoritative gateway check (validate with val_id, or transaction query when absent / FAILED / CANCELLED).
-  const gateway = await fetchGatewayResult(tranId, valId, cardType, incomingStatus);
+  // Authoritative gateway check (server-side). Never trust incoming IPN status fields.
+  const gateway = await fetchGatewayResult(tranId, valId, cardType);
   if (!gateway) {
+    console.warn("IPN verification failed: gateway could not confirm transaction.");
     return { status: 502, body: { success: false, message: "Payment gateway validation failed." } };
   }
   if (gateway.tranId !== tranId || gateway.currency !== "BDT" || Math.abs(gateway.amount - orderTotal) > 0.01) {
+    console.warn("IPN rejected: gateway transaction did not match order.");
     return {
       status: 400,
       body: { success: false, message: "Payment validation failed.", errors: ["Gateway transaction does not match the order."] },
@@ -390,6 +394,8 @@ async function applyFailedOrCancelled(
 
 /** Returns false when a VALID payment already exists for this tranId (no changes). */
 async function recordPaymentSafely(data: PaymentRecord): Promise<boolean> {
+  const existing = await paymentsCollection.findOne({ tranId: data.tranId });
+  if (existing?.status === "VALID") return false;
   try {
     await recordPayment(data);
     return true;
@@ -403,8 +409,11 @@ async function recordPayment(data: PaymentRecord, session?: ClientSession): Prom
   await ensurePaymentIndexes();
 
   // Never overwrite an already VALID payment with a later failed/cancelled IPN.
+  const existing = await paymentsCollection.findOne({ tranId: data.tranId }, session ? { session } : undefined);
+  if (existing?.status === "VALID") return;
+
   await paymentsCollection.updateOne(
-    { tranId: data.tranId, status: { $ne: "VALID" } },
+    { tranId: data.tranId },
     {
       $set: {
         orderId: data.orderId,
