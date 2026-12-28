@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { authFetch } from "@/lib/auth-api";
+
 import { useEffect, useState } from "react";
 import { Banknote, Package, Scale, Sprout } from "lucide-react";
 
@@ -39,7 +41,7 @@ export default function OperatorDashboardPage() {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(`${API_URL}/api/v1/batches/overview`, { credentials: "include" });
+        const res = await authFetch(`${API_URL}/api/v1/batches/overview`, { credentials: "include" });
         const body = (await res.json().catch(() => null)) as { success?: boolean; message?: string; data?: Overview } | null;
         if (!res.ok || !body?.success || !body.data) {
           throw new Error(body?.message || "Failed to load overview.");

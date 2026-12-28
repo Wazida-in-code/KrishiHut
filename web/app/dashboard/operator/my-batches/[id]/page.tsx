@@ -1,5 +1,7 @@
 ﻿"use client";
 
+import { authFetch } from "@/lib/auth-api";
+
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -84,7 +86,7 @@ export default function BatchOrdersPage() {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(`${API_URL}/api/v1/batches/mine/${id}/orders`, { credentials: "include" });
+        const res = await authFetch(`${API_URL}/api/v1/batches/mine/${id}/orders`, { credentials: "include" });
         const body = (await res.json().catch(() => null)) as {
           success?: boolean;
           message?: string;

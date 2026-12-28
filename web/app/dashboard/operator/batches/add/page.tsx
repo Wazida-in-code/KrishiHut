@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import { ImagePlus, LoaderCircle, Sparkles, Trash2 } from "lucide-react";
 
 import { useAuth } from "@/components/auth-provider";
+import { authFetch } from "@/lib/auth-api";
 import { useToast } from "@/components/toast";
 import { DashboardShell } from "@/components/dashboard-shell";
 import { Button } from "@/components/ui/button";
@@ -86,7 +87,7 @@ export default function AddBatchPage() {
       setCropsLoading(true);
       setCropsError(null);
       try {
-        const res = await fetch(`${API_URL}/api/v1/crops`, { credentials: "include", cache: "no-store" });
+        const res = await authFetch(`${API_URL}/api/v1/crops`, { credentials: "include", cache: "no-store" });
         const body = (await res.json().catch(() => null)) as { data?: Array<Record<string, unknown>> } | null;
         if (!res.ok || !Array.isArray(body?.data)) {
           throw new Error("Failed to load crops.");
@@ -118,7 +119,7 @@ export default function AddBatchPage() {
     let cancelled = false;
     async function loadProfile() {
       try {
-        const res = await fetch(`${API_URL}/api/v1/profile`, { credentials: "include" });
+        const res = await authFetch(`${API_URL}/api/v1/profile`, { credentials: "include" });
         const body = (await res.json().catch(() => null)) as {
           success?: boolean;
           data?: { farmName?: string };
@@ -198,7 +199,7 @@ export default function AddBatchPage() {
     try {
       const cropName = crops.find((c) => c.id === form.cropId)?.name || "fresh produce";
       const prompt = `Write a short, clear, friendly description (2-3 sentences) for a harvest pre-order batch on KrishiHut in Bangladesh. Crop: ${cropName}. District: ${form.district || "Bangladesh"}. Title: ${form.title || cropName}. Mention freshness and pre-order. Plain text only.`;
-      const res = await fetch(`${API_URL}/api/v1/ai/chat`, {
+      const res = await authFetch(`${API_URL}/api/v1/ai/chat`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -245,7 +246,7 @@ export default function AddBatchPage() {
 
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_URL}/api/v1/batches`, {
+      const res = await authFetch(`${API_URL}/api/v1/batches`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },

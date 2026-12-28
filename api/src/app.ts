@@ -3,7 +3,7 @@ import express, { type Express, type Request, type Response } from 'express';
 import cors from 'cors';
 import { toNodeHandler } from 'better-auth/node';
 import auth from './modules/auth/auth.ts';
-import { availabilityRouter } from './modules/availability/availability.route.ts';
+import { authTokenRouter } from './modules/auth/auth-token.route.ts';
 import router from './routes/index.ts';
 
 const app: Express = express();
@@ -24,6 +24,9 @@ app.use(cors({
 // BetterAuth built-in endpoints — register, login, logout, session (docs/08 §1).
 // Mounted on its own sub-path because the handler answers every request it gets.
 app.use('/api/auth', toNodeHandler(auth));
+
+// JWT issuance (docs/06 §2.2): exchanges BetterAuth session cookie for a JWT.
+app.use('/auth', authTokenRouter);
 
 app.use('/api/v1', router)
 

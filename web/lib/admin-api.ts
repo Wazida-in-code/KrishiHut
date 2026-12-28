@@ -1,4 +1,5 @@
 import type { Role } from "@/lib/auth-api";
+import { authFetch } from "@/lib/auth-api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
@@ -85,7 +86,7 @@ export async function updateAdminUserRole(params: {
   role: Role;
 }): Promise<AdminActionResult> {
   try {
-    const response = await fetch(`${API_URL}/api/v1/admin/users/${params.userId}`, {
+    const response = await authFetch(`${API_URL}/api/v1/admin/users/${params.userId}`, {
       method: "PATCH",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -116,7 +117,7 @@ export async function verifyOperatorUser(params: {
   action: "approve" | "reject";
 }): Promise<AdminActionResult> {
   try {
-    const response = await fetch(`${API_URL}/api/v1/admin/operators/${params.userId}/verify`, {
+    const response = await authFetch(`${API_URL}/api/v1/admin/operators/${params.userId}/verify`, {
       method: "PATCH",
       credentials: "include",
       headers: { "Content-Type": "application/json" },
@@ -236,7 +237,7 @@ export type AdminCropResult =
 /** Fetches all crops (active and inactive) for the admin crops page. */
 export async function getAdminCrops(): Promise<AdminCropsResult> {
   try {
-    const response = await fetch(`${API_URL}/api/v1/crops`, {
+    const response = await authFetch(`${API_URL}/api/v1/crops`, {
       method: "GET",
       credentials: "include",
       cache: "no-store",
@@ -284,7 +285,7 @@ async function sendCropRequest(
   fallback: string,
 ): Promise<AdminCropResult> {
   try {
-    const response = await fetch(`${API_URL}${path}`, {
+    const response = await authFetch(`${API_URL}${path}`, {
       ...init,
       credentials: "include",
       headers: { "Content-Type": "application/json", ...(init.headers ?? {}) },
@@ -376,7 +377,7 @@ export type AdminAnalyticsResult =
 /** Fetches admin overview analytics (admin session required). */
 export async function getAdminAnalytics(): Promise<AdminAnalyticsResult> {
   try {
-    const response = await fetch(`${API_URL}/api/v1/admin/analytics`, {
+    const response = await authFetch(`${API_URL}/api/v1/admin/analytics`, {
       method: "GET",
       credentials: "include",
       cache: "no-store",

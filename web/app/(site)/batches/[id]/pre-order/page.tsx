@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/components/auth-provider";
+import { authFetch } from "@/lib/auth-api";
 import { useToast } from "@/components/toast";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -303,7 +304,7 @@ export default function PreOrderPage() {
     setSubmitting(true);
     try {
       // Exact payload for POST /api/v1/orders — everything else is server-side.
-      const response = await fetch(`${API_URL}/api/v1/orders`, {
+      const response = await authFetch(`${API_URL}/api/v1/orders`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -331,7 +332,7 @@ export default function PreOrderPage() {
 
       // Continue to the existing payment init endpoint (server-side, no refactor).
       try {
-        const payRes = await fetch(`${API_URL}/api/v1/payments/init`, {
+        const payRes = await authFetch(`${API_URL}/api/v1/payments/init`, {
           method: "POST",
           credentials: "include",
           headers: { "Content-Type": "application/json" },

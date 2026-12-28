@@ -19,6 +19,8 @@ export type ProfileUpdateResult =
   | { ok: true; data: UserProfile; message: string }
   | { ok: false; message: string; status?: number };
 
+import { authFetch } from "@/lib/auth-api";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000";
 
 function toProfile(data: Record<string, unknown>): UserProfile {
@@ -39,7 +41,7 @@ function toProfile(data: Record<string, unknown>): UserProfile {
 
 export async function getMyProfile(): Promise<ProfileResult> {
   try {
-    const response = await fetch(`${API_URL}/api/v1/profile`, {
+    const response = await authFetch(`${API_URL}/api/v1/profile`, {
       method: "GET",
       credentials: "include",
       cache: "no-store",
@@ -76,7 +78,7 @@ export interface ProfileUpdateInput {
 
 export async function updateMyProfile(input: ProfileUpdateInput): Promise<ProfileUpdateResult> {
   try {
-    const response = await fetch(`${API_URL}/api/v1/profile`, {
+    const response = await authFetch(`${API_URL}/api/v1/profile`, {
       method: "PATCH",
       credentials: "include",
       headers: { "Content-Type": "application/json" },

@@ -1,4 +1,6 @@
-﻿"use client";
+"use client";
+
+import { authFetch } from "@/lib/auth-api";
 
 import { useEffect, useState } from "react";
 import type { ComponentType } from "react";
@@ -364,7 +366,7 @@ export function OrdersTable() {
     async function load() {
       setState({ status: "loading" });
       try {
-        const res = await fetch(`${API_URL}/api/v1/orders`, {
+        const res = await authFetch(`${API_URL}/api/v1/orders`, {
           method: "GET",
           credentials: "include",
           cache: "no-store",

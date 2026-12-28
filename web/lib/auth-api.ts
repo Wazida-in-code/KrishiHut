@@ -32,10 +32,84 @@ export interface AuthUser {
  * JWT kept in memory only — never localStorage, never URLs (docs/08 §2).
  * `POST /auth/token` will fill this in once the backend exists.
  */
+/**
+ * JWT kept in memory only � never localStorage, never URLs (docs/08 �2).
+ */
 let accessToken: string | null = null;
 
 export function getAccessToken(): string | null {
   return accessToken;
+}
+
+export function setAccessToken(token: string | null): void {
+  accessToken = token;
+}
+
+export function clearAccessToken(): void {
+  accessToken = null;
+}
+
+/** Exchanges the BetterAuth session cookie for a JWT (docs/06 �2.2). */
+export async function requestAccessToken(): Promise<string | null> {
+  try {
+    const response = await fetch(`${API_URL}/auth/token`, {
+      method: "POST",
+      credentials: "include",
+    });
+
+    const body = (await response.json().catch(() => null)) as {
+      success?: boolean;
+      data?: { token?: unknown };
+    } | null;
+
+    if (!response.ok || !body?.success || typeof body.data?.token !== "string") {
+      clearAccessToken();
+      return null;
+    }
+
+    accessToken = body.data.token;
+    return accessToken;
+  } catch {
+    clearAccessToken();
+    return null;
+  }
+}
+
+export async function ensureAccessToken(): Promise<string | null> {
+  if (accessToken) return accessToken;
+  return requestAccessToken();
+}
+
+export async function getAuthHeaders(extra: Record<string, string> = {}): Promise<Record<string, string>> {
+  const token = await ensureAccessToken();
+  if (!token) return { ...extra };
+  return { ...extra, Authorization: Bearer  };
+}
+
+/** Fetch wrapper for protected API requests. Adds Bearer token and retries once on 401. */
+export async function authFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  const makeRequest = async (token: string | null) => {
+    const headers = new Headers(init.headers ?? {});
+    if (token) headers.set("Authorization", Bearer );
+    return fetch(input, { ...init, headers });
+  };
+
+  let token = await ensureAccessToken();
+  let response = await makeRequest(token);
+
+  if (response.status === 401) {
+    // Token missing/expired: clear and try once with a fresh token from the session.
+    clearAccessToken();
+    token = await requestAccessToken();
+    if (token) {
+      response = await makeRequest(token);
+    }
+    if (response.status === 401) {
+      clearAccessToken();
+    }
+  }
+
+  return response;
 }
 
 /** Base URL of the Express API (docs/06 §1). */
@@ -53,6 +127,7 @@ export async function getSession(): Promise<AuthUser | null> {
   if (process.env.NEXT_PUBLIC_AUTH_MOCK === "true") {
     const role = (process.env.NEXT_PUBLIC_AUTH_MOCK_ROLE ?? "user") as Role;
     const validRole: Role = role === "operator" || role === "admin" ? role : "user";
+    accessToken = "mock-access-token";
     return {
       id: "mock-user",
       name: "Preview User",
@@ -67,7 +142,10 @@ export async function getSession(): Promise<AuthUser | null> {
     const response = await fetch(`${API_URL}/api/auth/get-session`, {
       credentials: "include",
     });
-    if (!response.ok) return null;
+    if (!response.ok) {
+      clearAccessToken();
+      return null;
+    }
 
     const body = (await response.json().catch(() => null)) as {
       user?: {
@@ -83,7 +161,7 @@ export async function getSession(): Promise<AuthUser | null> {
     const user = body?.user;
     if (!user || typeof user.id !== "string") return null;
 
-    return {
+    const sessionUser: AuthUser = {
       id: user.id,
       name: typeof user.name === "string" ? user.name : "",
       email: typeof user.email === "string" ? user.email : "",
@@ -91,7 +169,12 @@ export async function getSession(): Promise<AuthUser | null> {
       image: typeof user.image === "string" ? user.image : undefined,
       isVerified: user.isVerified === true,
     };
+
+    // Retrieve JWT after BetterAuth session is confirmed (docs/06 §2.2, docs/08 §2).
+    await requestAccessToken();
+    return sessionUser;
   } catch {
+    clearAccessToken();
     return null;
   }
 }
@@ -255,6 +338,8 @@ export async function login(input: LoginInput): Promise<LoginResult> {
 
     // Successful sign-in returns `{ token, user }` with HTTP 200.
     if (response.ok && body?.user) {
+      // Exchange BetterAuth session for JWT (kept in memory only).
+      await requestAccessToken();
       return { ok: true, message: "Signed in successfully." };
     }
 

@@ -16,6 +16,7 @@ import {
 
 import { DashboardShell } from "@/components/dashboard-shell";
 import { useAuth } from "@/components/auth-provider";
+import { authFetch } from "@/lib/auth-api";
 import { useToast } from "@/components/toast";
 import { DISTRICTS } from "@/lib/districts";
 import {
@@ -183,7 +184,7 @@ export default function MyBatchesPage() {
       setLoading(true);
       setError(null);
       try {
-        const res = await fetch(`${API_URL}/api/v1/batches/mine`, { credentials: "include" });
+        const res = await authFetch(`${API_URL}/api/v1/batches/mine`, { credentials: "include" });
         const body = (await res.json().catch(() => null)) as { success?: boolean; message?: string; data?: Batch[] } | null;
         if (!res.ok || !body?.success || !Array.isArray(body.data)) {
           throw new Error(body?.message || "Failed to load batches.");
@@ -205,7 +206,7 @@ export default function MyBatchesPage() {
     if (crops.length > 0 || cropsLoading) return;
     setCropsLoading(true);
     try {
-      const res = await fetch(`${API_URL}/api/v1/crops`, { credentials: "include" });
+      const res = await authFetch(`${API_URL}/api/v1/crops`, { credentials: "include" });
       const body = (await res.json().catch(() => null)) as { data?: Array<{ _id?: string; name?: string; isActive?: boolean }> } | null;
       if (res.ok && Array.isArray(body?.data)) {
         const items = body.data
@@ -283,7 +284,7 @@ export default function MyBatchesPage() {
 
     setEditSaving(true);
     try {
-      const res = await fetch(`${API_URL}/api/v1/batches/mine/${editBatch._id}`, {
+      const res = await authFetch(`${API_URL}/api/v1/batches/mine/${editBatch._id}`, {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
