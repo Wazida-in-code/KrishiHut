@@ -189,7 +189,7 @@ export function HarvestBatchShowcase() {
         );
 
         if (!cancelled) {
-          setBatches(availableBatches);
+          setBatches(availableBatches.slice(0, 6));
         }
       } catch {
         if (!cancelled) {
@@ -231,8 +231,8 @@ export function HarvestBatchShowcase() {
         </motion.div>
 
         {loading ? (
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, index) => (
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, index) => (
               <BatchCardSkeleton key={index} />
             ))}
           </div>
@@ -251,7 +251,7 @@ export function HarvestBatchShowcase() {
             </p>
           </div>
         ) : (
-          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {batches.map((batch, index) => (
               <motion.div
                 key={batch._id}

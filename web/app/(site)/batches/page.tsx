@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { CalendarDays, Leaf, MapPin, Package, Search, Sprout, Wheat } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Leaf, MapPin, Package, Search, Sprout, Wheat } from "lucide-react";
 
 import { FarmRating } from "@/components/farm-rating";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
@@ -35,6 +36,8 @@ const SORT_OPTIONS = [
   { value: "price-desc", label: "Price: High to Low" },
 ] as const;
 
+const PAGE_SIZE = 9;
+
 function formatDate(value?: string) {
   if (!value) return "Date not available";
   const date = new Date(value);
@@ -55,7 +58,7 @@ function BatchCard({ batch }: { batch: Batch }) {
   const image = batch.image?.trim();
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#2E8B57]/10 bg-white shadow-[0_8px_30px_-18px_rgba(23,23,23,0.18)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgba(46,139,87,0.28)]">
+    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#D7E3D9] bg-white shadow-[0_8px_30px_-18px_rgba(23,23,23,0.18)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-18px_rgba(46,139,87,0.28)]">
       <div className="relative aspect-[16/10] overflow-hidden bg-[#EAF3EC]">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -127,6 +130,7 @@ function BatchesContent() {
   const [category, setCategory] = useState("all");
   const [district, setDistrict] = useState("all");
   const [sort, setSort] = useState("newest");
+  const [page, setPage] = useState(1);
   const [batches, setBatches] = useState<Batch[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -194,6 +198,16 @@ function BatchesContent() {
     return result;
   }, [batches, query, category, district, sort]);
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const currentPage = Math.min(page, totalPages);
+  const pagedBatches = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
+  function goToPage(next: number) {
+    const safe = Math.min(Math.max(1, next), totalPages);
+    setPage(safe);
+    window.scrollTo({ top: 420, behavior: "smooth" });
+  }
+
   return (
     <main className="min-h-screen bg-[#FAF7F7] text-[#171717]">
       {/* Header / search area with warm blush background, botanical accents, and layered waves */}
@@ -247,13 +261,22 @@ function BatchesContent() {
                 <Input
                   type="search"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setPage(1);
+                  }}
                   placeholder="Search by batch or crop name"
                   className="h-10 rounded-lg border-[#2E8B57]/20 bg-[#FBF8F7] pl-9 text-sm focus-visible:border-[#2E8B57] focus-visible:ring-[#2E8B57]/20"
                 />
               </div>
 
-              <Select value={category} onValueChange={(v) => setCategory(v ?? "all")}>
+              <Select
+                value={category}
+                onValueChange={(v) => {
+                  setCategory(v ?? "all");
+                  setPage(1);
+                }}
+              >
                 <SelectTrigger className="h-10 w-full rounded-lg border-[#2E8B57]/20 bg-[#FBF8F7] text-sm md:w-44">
                   <SelectValue>
                     {category === "all" ? "All categories" : category}
@@ -267,7 +290,13 @@ function BatchesContent() {
                 </SelectContent>
               </Select>
 
-              <Select value={district} onValueChange={(v) => setDistrict(v ?? "all")}>
+              <Select
+                value={district}
+                onValueChange={(v) => {
+                  setDistrict(v ?? "all");
+                  setPage(1);
+                }}
+              >
                 <SelectTrigger className="h-10 w-full rounded-lg border-[#2E8B57]/20 bg-[#FBF8F7] text-sm md:w-44">
                   <SelectValue>
                     {district === "all" ? "All districts" : district}
@@ -281,7 +310,13 @@ function BatchesContent() {
                 </SelectContent>
               </Select>
 
-              <Select value={sort} onValueChange={(v) => setSort(v ?? "newest")}>
+              <Select
+                value={sort}
+                onValueChange={(v) => {
+                  setSort(v ?? "newest");
+                  setPage(1);
+                }}
+              >
                 <SelectTrigger className="h-10 w-full rounded-lg border-[#2E8B57]/20 bg-[#FBF8F7] text-sm md:w-44">
                   <SelectValue>
                     {SORT_OPTIONS.find((o) => o.value === sort)?.label ?? "Newest first"}
@@ -328,7 +363,7 @@ function BatchesContent() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
 
         {loading ? (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 8 }).map((_, i) => (
               <div key={i} className="h-[360px] animate-pulse rounded-2xl border border-[#2E8B57]/10 bg-white" />
             ))}
@@ -348,11 +383,70 @@ function BatchesContent() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
-            {filtered.map((batch) => (
-              <BatchCard key={batch._id} batch={batch} />
-            ))}
-          </div>
+          <>
+            <div className="mb-5 flex items-center justify-between gap-3 text-sm text-[#171717]/65">
+              <p>
+                Showing{" "}
+                <span className="font-medium text-[#171717]">
+                  {(currentPage - 1) * PAGE_SIZE + 1}-{Math.min(currentPage * PAGE_SIZE, filtered.length)}
+                </span>{" "}
+                of <span className="font-medium text-[#171717]">{filtered.length}</span> batches
+              </p>
+              <p className="text-xs">Page {currentPage} of {totalPages}</p>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {pagedBatches.map((batch) => (
+                <BatchCard key={batch._id} batch={batch} />
+              ))}
+            </div>
+
+            {totalPages > 1 ? (
+              <nav className="mt-10 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => goToPage(currentPage - 1)}
+                  disabled={currentPage === 1}
+                  className="border-[#DCEADF] bg-white text-[#236B43] hover:bg-[#EAF5EE] hover:text-[#1F5C3A]"
+                >
+                  <ChevronLeft aria-hidden className="size-4" />
+                  Previous
+                </Button>
+
+                {Array.from({ length: totalPages }, (_, i) => i + 1).map((pageNum) => (
+                  <Button
+                    key={pageNum}
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => goToPage(pageNum)}
+                    aria-current={pageNum === currentPage ? "page" : undefined}
+                    className={
+                      pageNum === currentPage
+                        ? "min-w-9 border-[#2E8B57] bg-[#2E8B57] text-white hover:bg-[#246F46] hover:text-white"
+                        : "min-w-9 border-[#DCEADF] bg-white text-[#236B43] hover:bg-[#EAF5EE] hover:text-[#1F5C3A]"
+                    }
+                  >
+                    {pageNum}
+                  </Button>
+                ))}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => goToPage(currentPage + 1)}
+                  disabled={currentPage === totalPages}
+                  className="border-[#DCEADF] bg-white text-[#236B43] hover:bg-[#EAF5EE] hover:text-[#1F5C3A]"
+                >
+                  Next
+                  <ChevronRight aria-hidden className="size-4" />
+                </Button>
+              </nav>
+            ) : null}
+          </>
         )}
         </div>
       </section>
