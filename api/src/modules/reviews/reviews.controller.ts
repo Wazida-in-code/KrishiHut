@@ -1,6 +1,6 @@
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import type { AuthRequest } from '../../middleware/auth.ts';
-import { createReview } from './reviews.service.ts';
+import { createReview, listPublicReviews } from './reviews.service.ts';
 
 const create = async (req: AuthRequest, res: Response) => {
   try {
@@ -34,4 +34,21 @@ const create = async (req: AuthRequest, res: Response) => {
   }
 };
 
-export default { create };
+const listPublic = async (_req: Request, res: Response) => {
+  try {
+    const items = await listPublicReviews(12);
+    return res.status(200).json({
+      success: true,
+      message: 'Reviews loaded.',
+      data: { items },
+    });
+  } catch {
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to load reviews.',
+      errors: [],
+    });
+  }
+};
+
+export default { create, listPublic };

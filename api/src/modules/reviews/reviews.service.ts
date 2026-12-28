@@ -139,3 +139,46 @@ export async function createReview(params: {
     throw err;
   }
 }
+
+export type PublicReviewCard = {
+  _id: ObjectId;
+  rating: number;
+  comment: string;
+  createdAt: Date;
+  cropName: string;
+  farmName: string;
+};
+
+/** Public reviews for the home page (no buyer private data). */
+export async function listPublicReviews(limit = 12): Promise<PublicReviewCard[]> {
+  const safeLimit = Math.min(24, Math.max(1, Number(limit) || 12));
+
+  const rows = await reviewsCollection
+    .aggregate<PublicReviewCard>([
+      { $match: { rating: { $gte: 1, $lte: 5 }, comment: { $type: 'string', $ne: '' } } },
+      { $sort: { createdAt: -1 } },
+      { $limit: safeLimit },
+      {
+        $lookup: {
+          from: 'batches',
+          localField: 'batchId',
+          foreignField: '_id',
+          as: 'batch',
+        },
+      },
+      { $addFields: { batch: { $arrayElemAt: ['$batch', 0] } } },
+      {
+        $project: {
+          _id: 1,
+          rating: 1,
+          comment: 1,
+          createdAt: 1,
+          cropName: { $ifNull: ['$batch.cropName', 'Fresh harvest'] },
+          farmName: { $ifNull: ['$batch.farmName', 'KrishiHut farm'] },
+        },
+      },
+    ])
+    .toArray();
+
+  return rows;
+}
