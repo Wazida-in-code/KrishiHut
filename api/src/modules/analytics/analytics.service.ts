@@ -1,4 +1,4 @@
-﻿import { db } from "../../config/db.ts";
+import { db } from "../../config/db.ts";
 import { usersCollection } from "../users/users.model.ts";
 import { batchCollection } from "../batches/batches.model.ts";
 
@@ -59,7 +59,7 @@ async function getTotalRevenueBdt(): Promise<number> {
       .aggregate([
         {
           $match: {
-            status: { $in: ["success", "paid", "completed"] },
+            status: { $in: ["VALID", "success", "paid", "completed"] },
           },
         },
         {

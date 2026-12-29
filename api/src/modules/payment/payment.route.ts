@@ -1,4 +1,4 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import paymentController from "./payment.controller.ts";
 import { verifyUser } from "../../middleware/auth.ts";
 
@@ -9,6 +9,9 @@ paymentRouter.get("/", verifyUser, paymentController.getMyPayments);
 
 // Buyer-initiated gateway session: BetterAuth session + buyer role + own order.
 paymentRouter.post("/init", verifyUser, paymentController.init);
+
+// Simulated sandbox checkout completion: buyer JWT + own order + server-side amount/stock transaction.
+paymentRouter.post("/sandbox/complete", verifyUser, paymentController.sandboxComplete);
 
 // Gateway/browser callbacks stay independent of user sessions.
 paymentRouter.post("/success", paymentController.success);

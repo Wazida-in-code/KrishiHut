@@ -1,4 +1,4 @@
-﻿import "dotenv/config";
+import "dotenv/config";
 // @ts-expect-error - sslcommerz-lts ships without TypeScript declarations.
 import SSLCommerzPayment from "sslcommerz-lts";
 import { ObjectId, type ClientSession } from "mongodb";
@@ -44,6 +44,44 @@ type PaymentRecord = {
 
 const ALREADY_RESULT: ServiceResult = { status: 200, body: { success: true, message: "IPN already processed." } };
 const OK_RESULT: ServiceResult = { status: 200, body: { success: true, message: "IPN processed" } };
+const SANDBOX_METHODS = new Set(["bKash", "Nagad", "Rocket", "VISA", "MASTERCARD"]);
+
+const isLocalhostUrl = (url: string) =>
+  /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(url);
+
+const getServerBaseUrl = (): string => {
+  const envUrl = asString(process.env.SERVER_HOST_URL);
+  if (envUrl && !(process.env.VERCEL === "1" && isLocalhostUrl(envUrl))) {
+    return envUrl.replace(/\/+$/, "");
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`.replace(/\/+$/, "");
+  }
+  return "http://localhost:5000";
+};
+
+const getClientBaseUrl = (): string => {
+  const envUrl = asString(process.env.CLIENT_HOST_URL) || asString(process.env.FRONTEND_ORIGIN);
+  if (envUrl && !(process.env.VERCEL === "1" && isLocalhostUrl(envUrl))) {
+    return envUrl.replace(/\/+$/, "");
+  }
+  if (process.env.VERCEL === "1") {
+    return "https://krishihut.vercel.app";
+  }
+  return "http://localhost:3000";
+};
+
+const buildPaymentRedirectPath = (
+  page: "success" | "fail" | "cancel",
+  tranId?: string,
+  batchId?: string
+): string => {
+  const params = new URLSearchParams();
+  if (tranId) params.set("tran_id", tranId);
+  if (batchId) params.set("batch_id", batchId);
+  const query = params.toString();
+  return `/payment/${page}${query ? `?${query}` : ""}`;
+};
 
 const getSSLCz = () =>
   new SSLCommerzPayment(
@@ -136,42 +174,182 @@ const initPayment = async (paymentData: Record<string, unknown>, user: SessionUs
     return { status: 400, body: { success: false, message: "Order total is invalid." } };
   }
 
-  const tran_id = order.tranId; // use stored order tranId so callback can match this order
+  const serverBaseUrl = getServerBaseUrl();
+  const clientBaseUrl = getClientBaseUrl();
 
-  const data = {
-    total_amount,
-    currency: "BDT",
-    tran_id,
-    success_url: `${process.env.SERVER_HOST_URL || "http://localhost:5000"}/api/v1/payments/success`,
-    fail_url: `${process.env.SERVER_HOST_URL || "http://localhost:5000"}/api/v1/payments/fail`,
-    cancel_url: `${process.env.SERVER_HOST_URL || "http://localhost:5000"}/api/v1/payments/cancel`,
-    ipn_url: `${process.env.SERVER_HOST_URL || "http://localhost:5000"}/api/v1/payments/ipn`,
-    shipping_method: "Courier",
-    product_name: String(order.cropName || "Harvest Pre-order"),
-    product_category: "Agriculture",
-    product_profile: "general",
-    cus_name: order.buyerName || "Customer",
-    cus_email: order.buyerEmail || "customer@example.com",
-    cus_add1: order.deliveryAddress || "Bangladesh",
-    cus_add2: order.deliveryDistrict || "Dhaka",
-    cus_city: order.deliveryDistrict || "Dhaka",
-    cus_state: order.deliveryDistrict || "Dhaka",
-    cus_postcode: "1000",
-    cus_country: "Bangladesh",
-    cus_phone: order.buyerPhone || "01711111111",
-    cus_fax: order.buyerPhone || "01711111111",
-    ship_name: order.buyerName || "Customer",
-    ship_add1: order.deliveryAddress || "Bangladesh",
-    ship_add2: order.deliveryDistrict || "Dhaka",
-    ship_city: order.deliveryDistrict || "Dhaka",
-    ship_state: order.deliveryDistrict || "Dhaka",
-    ship_postcode: "1000",
-    ship_country: "Bangladesh",
+  // Keep SSLCommerz callback URLs pointed at the deployed server (never localhost in production).
+  const _callbackUrls = {
+    success_url: `${serverBaseUrl}/api/v1/payments/success`,
+    fail_url: `${serverBaseUrl}/api/v1/payments/fail`,
+    cancel_url: `${serverBaseUrl}/api/v1/payments/cancel`,
+    ipn_url: `${serverBaseUrl}/api/v1/payments/ipn`,
+  };
+  void _callbackUrls;
+
+  // Simulated SSLCommerz sandbox checkout page for this demo.
+  const checkoutUrl = `${clientBaseUrl}/payment/checkout?orderId=${encodeURIComponent(String(order._id))}`;
+  return { status: 200, body: { success: true, url: checkoutUrl } };
+};
+
+/**
+ * Completes a simulated sandbox checkout action for the logged-in buyer.
+ * Amount, tranId, and ownership always come from the stored order in MongoDB.
+ */
+const completeSandboxPayment = async (
+  payload: Record<string, unknown>,
+  user: SessionUser
+): Promise<ServiceResult> => {
+  if (user.role !== "user") {
+    return { status: 403, body: { success: false, message: "Buyer access required." } };
+  }
+
+  const orderId = asString(payload.orderId);
+  const outcome = asString(payload.outcome).toUpperCase();
+  const rawMethod = asString(payload.method) || "bKash";
+
+  if (!ObjectId.isValid(orderId)) {
+    return { status: 400, body: { success: false, message: "A valid orderId is required." } };
+  }
+  if (outcome !== "VALID" && outcome !== "FAILED" && outcome !== "CANCELLED") {
+    return { status: 400, body: { success: false, message: "Invalid payment outcome." } };
+  }
+  if (!SANDBOX_METHODS.has(rawMethod)) {
+    return { status: 400, body: { success: false, message: "Invalid payment method." } };
+  }
+
+  const order = await ordersCollection.findOne({ _id: new ObjectId(orderId) });
+  if (!order) {
+    return { status: 404, body: { success: false, message: "Order not found." } };
+  }
+  if (normalizeEmail(order.buyerEmail) !== normalizeEmail(user.email)) {
+    return { status: 403, body: { success: false, message: "You do not have access to this order." } };
+  }
+
+  const tranId = asString(order.tranId);
+  const batchIdStr = order.batchId ? String(order.batchId) : undefined;
+
+  // Idempotent guard: already paid/confirmed redirects cleanly without double-charging or deducting stock twice.
+  if (order.paymentStatus === "paid" && order.status === "confirmed") {
+    return {
+      status: 200,
+      body: {
+        success: true,
+        message: "Payment already completed.",
+        data: {
+          redirectUrl: buildPaymentRedirectPath("success", tranId, batchIdStr),
+          tranId,
+          batchId: batchIdStr,
+        },
+      },
+    };
+  }
+  if (["dispatched", "delivered", "cancelled"].includes(String(order.status))) {
+    return { status: 409, body: { success: false, message: "Payment is not available for this order." } };
+  }
+
+  const orderTotal = Number(order.totalAmount);
+  if (!Number.isFinite(orderTotal) || orderTotal <= 0) {
+    return { status: 400, body: { success: false, message: "Order total is invalid." } };
+  }
+
+  if (outcome === "VALID") {
+    const batch = await batchCollection.findOne({ _id: order.batchId });
+    const harvestDate = batch?.harvestDate ? new Date(String(batch.harvestDate)) : null;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (harvestDate && !Number.isNaN(harvestDate.getTime()) && harvestDate < today) {
+      return { status: 409, body: { success: false, message: "The harvest date for this batch has passed." } };
+    }
+  }
+
+  const paymentForOrder: Omit<PaymentRecord, "status"> = {
+    orderId: order._id as ObjectId,
+    batchId: order.batchId as ObjectId,
+    tranId,
+    valId: `SIM-${Date.now()}-${tranId}`,
+    amount: orderTotal,
+    cardType: rawMethod,
+    buyerEmail: order.buyerEmail,
+    operatorEmail: order.operatorEmail,
+    cropName: String(order.cropName ?? ""),
   };
 
-  const apiResponse = await getSSLCz().init(data);
-  const GatewayPageURL = apiResponse.GatewayPageURL;
-  return { status: 200, body: { success: true, url: GatewayPageURL } };
+  if (outcome === "FAILED" || outcome === "CANCELLED") {
+    await applyFailedOrCancelled(order._id as ObjectId, paymentForOrder, outcome);
+    const page = outcome === "FAILED" ? "fail" : "cancel";
+    return {
+      status: 200,
+      body: {
+        success: true,
+        message: outcome === "FAILED" ? "Payment marked as failed." : "Payment cancelled.",
+        data: {
+          redirectUrl: buildPaymentRedirectPath(page, tranId, batchIdStr),
+          tranId,
+          batchId: batchIdStr,
+        },
+      },
+    };
+  }
+
+  const result = await completeValidPayment(order, paymentForOrder);
+  return {
+    status: result.status,
+    body: {
+      success: result.body.success,
+      message: result.body.message,
+      data: {
+        ...(asRecord(result.body.data) ?? {}),
+        redirectUrl: buildPaymentRedirectPath("success", tranId, batchIdStr),
+        tranId,
+        batchId: batchIdStr,
+      },
+    },
+  };
+};
+
+/**
+ * Handles SSLCommerz POST callbacks (/success, /fail, /cancel):
+ * validates with SSLCommerz and updates orders/payments/stock using the
+ * same idempotent server-side helpers as /ipn, then returns the client redirect URL.
+ */
+const processCallback = async (
+  payload: Record<string, unknown>,
+  callbackType: "success" | "fail" | "cancel"
+): Promise<{ redirectUrl: string }> => {
+  const clientBaseUrl = getClientBaseUrl();
+  const tranId = asString(payload.tran_id);
+  const order = tranId ? await ordersCollection.findOne({ tranId }) : null;
+  const batchIdStr = order?.batchId ? String(order.batchId) : undefined;
+
+  if (callbackType === "success") {
+    const result = await processIpn(payload);
+    const page = result.status === 200 ? "success" : "fail";
+    return { redirectUrl: `${clientBaseUrl}${buildPaymentRedirectPath(page, tranId || undefined, batchIdStr)}` };
+  }
+
+  if (order && order.paymentStatus === "unpaid" && ["pending", "failed"].includes(String(order.status))) {
+    const orderTotal = Number(order.totalAmount);
+    if (Number.isFinite(orderTotal) && orderTotal > 0) {
+      const paymentForOrder: Omit<PaymentRecord, "status"> = {
+        orderId: order._id as ObjectId,
+        batchId: order.batchId as ObjectId,
+        tranId,
+        valId: asString(payload.val_id) || undefined,
+        amount: orderTotal,
+        cardType: asString(payload.card_type) || undefined,
+        buyerEmail: order.buyerEmail,
+        operatorEmail: order.operatorEmail,
+        cropName: String(order.cropName ?? ""),
+      };
+      await applyFailedOrCancelled(
+        order._id as ObjectId,
+        paymentForOrder,
+        callbackType === "fail" ? "FAILED" : "CANCELLED"
+      );
+    }
+  }
+
+  return { redirectUrl: `${clientBaseUrl}${buildPaymentRedirectPath(callbackType, tranId || undefined, batchIdStr)}` };
 };
 
 /** Accepts both flat gateway responses and `{ status: "SUCCESS", data: { ... } }` query envelopes. */
@@ -447,5 +625,7 @@ function isDuplicateKeyError(error: unknown): boolean {
 export default {
   loadBuyerPayments,
   initPayment,
+  completeSandboxPayment,
+  processCallback,
   processIpn,
 };

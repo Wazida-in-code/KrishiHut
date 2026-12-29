@@ -169,21 +169,43 @@ export type AdminBatchesResult =
  */
 export async function getAdminBatches(): Promise<AdminBatchesResult> {
   try {
-    const response = await fetch(`${API_URL}/api/v1/batches`, {
-      method: "GET",
-      credentials: "include",
-      cache: "no-store",
-    });
+    const rawItems: Record<string, unknown>[] = [];
+    let page = 1;
+    let totalPages = 1;
 
-    const body = (await response.json().catch(() => null)) as {
-      data?: Record<string, unknown>[];
-    } | null;
+    while (page <= totalPages) {
+      const response = await fetch(`${API_URL}/api/v1/batches?page=${page}&limit=50`, {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
 
-    if (!response.ok || !Array.isArray(body?.data)) {
-      return { ok: false, message: "Failed to load batches.", status: response.status };
+      const body = (await response.json().catch(() => null)) as {
+        data?:
+          | Record<string, unknown>[]
+          | { items?: Record<string, unknown>[]; totalPages?: number };
+      } | null;
+
+      const pageItems = Array.isArray(body?.data)
+        ? body.data
+        : Array.isArray(body?.data?.items)
+          ? body.data.items
+          : null;
+
+      if (!response.ok || !pageItems) {
+        return { ok: false, message: "Failed to load batches.", status: response.status };
+      }
+
+      rawItems.push(...pageItems);
+
+      if (Array.isArray(body?.data)) break;
+      const reportedPages =
+        typeof body?.data?.totalPages === "number" ? body.data.totalPages : 1;
+      totalPages = Math.max(1, reportedPages);
+      page += 1;
     }
 
-    const items: AdminBatch[] = body.data.map((record) => ({
+    const items: AdminBatch[] = rawItems.map((record) => ({
       id: String(record._id ?? ""),
       cropName: typeof record.cropName === "string" ? record.cropName : "",
       operatorName: typeof record.operatorName === "string" ? record.operatorName : "",

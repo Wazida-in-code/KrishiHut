@@ -1,4 +1,4 @@
-﻿import type { Request, Response } from "express";
+import type { Request, Response } from "express";
 import type { AuthRequest } from "../../middleware/auth.ts";
 import paymentService from "./payment.service.ts";
 
@@ -39,26 +39,62 @@ const init = async (req: AuthRequest, res: Response) => {
   }
 };
 
-// Browser redirect only (docs/06 §7.2): never validates or writes payment state.
+const sandboxComplete = async (req: AuthRequest, res: Response) => {
+  const user = req.user;
+  if (!user) {
+    return res.status(401).json({ success: false, message: "Authentication required." });
+  }
+  if (user.role !== "user") {
+    return res.status(403).json({ success: false, message: "Buyer access required." });
+  }
+
+  try {
+    const result = await paymentService.completeSandboxPayment(
+      (req.body ?? {}) as Record<string, unknown>,
+      user
+    );
+    return res.status(result.status).json(result.body);
+  } catch {
+    console.error("Sandbox payment completion failed.");
+    return res.status(500).json({ success: false, message: "Payment processing failed." });
+  }
+};
+
+// SSLCommerz POST callbacks: validate with gateway and update order/payment/stock idempotently, then redirect.
 const success = async (req: Request, res: Response) => {
   const payload = (req.body ?? {}) as Record<string, unknown>;
-  const tranId = payload?.tran_id;
-  const q = tranId ? `?tran_id=${encodeURIComponent(String(tranId))}` : "";
-  return res.redirect(`${process.env.CLIENT_HOST_URL || "http://localhost:3000"}/payment/success${q}`);
+  try {
+    const { redirectUrl } = await paymentService.processCallback(payload, "success");
+    return res.redirect(redirectUrl);
+  } catch {
+    console.error("Payment success callback failed.");
+    const tranId = payload?.tran_id ? `?tran_id=${encodeURIComponent(String(payload.tran_id))}` : "";
+    return res.redirect(`${process.env.CLIENT_HOST_URL || "https://krishihut.vercel.app"}/payment/fail${tranId}`);
+  }
 };
 
 const fail = async (req: Request, res: Response) => {
   const payload = (req.body ?? {}) as Record<string, unknown>;
-  const tranId = payload?.tran_id;
-  const q = tranId ? `?tran_id=${encodeURIComponent(String(tranId))}` : "";
-  return res.redirect(`${process.env.CLIENT_HOST_URL || "http://localhost:3000"}/payment/fail${q}`);
+  try {
+    const { redirectUrl } = await paymentService.processCallback(payload, "fail");
+    return res.redirect(redirectUrl);
+  } catch {
+    console.error("Payment fail callback failed.");
+    const tranId = payload?.tran_id ? `?tran_id=${encodeURIComponent(String(payload.tran_id))}` : "";
+    return res.redirect(`${process.env.CLIENT_HOST_URL || "https://krishihut.vercel.app"}/payment/fail${tranId}`);
+  }
 };
 
 const cancel = async (req: Request, res: Response) => {
   const payload = (req.body ?? {}) as Record<string, unknown>;
-  const tranId = payload?.tran_id;
-  const q = tranId ? `?tran_id=${encodeURIComponent(String(tranId))}` : "";
-  return res.redirect(`${process.env.CLIENT_HOST_URL || "http://localhost:3000"}/payment/cancel${q}`);
+  try {
+    const { redirectUrl } = await paymentService.processCallback(payload, "cancel");
+    return res.redirect(redirectUrl);
+  } catch {
+    console.error("Payment cancel callback failed.");
+    const tranId = payload?.tran_id ? `?tran_id=${encodeURIComponent(String(payload.tran_id))}` : "";
+    return res.redirect(`${process.env.CLIENT_HOST_URL || "https://krishihut.vercel.app"}/payment/cancel${tranId}`);
+  }
 };
 
 // Authoritative server-to-server IPN callback: validates, confirms, and deducts stock once (docs/06 §7.1).
@@ -75,6 +111,7 @@ const ipn = async (req: Request, res: Response) => {
 export default {
   getMyPayments,
   init,
+  sandboxComplete,
   success,
   fail,
   cancel,
