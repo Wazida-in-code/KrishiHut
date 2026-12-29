@@ -14,11 +14,17 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use(express.json({ limit: '5mb' }));
 
-// Only the configured frontend origin may call the API (docs/08 §9).
+// Only the configured frontend origins may call the API (docs/08 §9).
+// Allow both localhost (dev) and the deployed Vercel frontend (prod).
+const allowedOrigins = [
+    'http://localhost:3000',
+    'https://krishihut.vercel.app',
+];
+
 app.use(cors({
-    origin: process.env.FRONTEND_ORIGIN || 'http://localhost:3000',
+    origin: allowedOrigins,
     credentials: true,
-    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'],
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 

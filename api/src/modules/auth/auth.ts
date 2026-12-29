@@ -12,19 +12,60 @@ import { db } from "../../config/db.ts";
  * controller or service anywhere in this project.
  */
 
-/** The browser origin allowed to call BetterAuth (docs/08 §9 CORS). */
-const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || "http://localhost:3000";
+/** The browser origins allowed to call BetterAuth (docs/08 §9 CORS). */
+const allowedOrigins = [
+  "http://localhost:3000",
+  "https://krishihut.vercel.app",
+];
 
 /** The phone rule the registration form already uses (docs/06 §2.1). */
 const PHONE_PATTERN = /^\+?[0-9][0-9 -]{6,19}$/;
 
+/** Base URL of the Express server BetterAuth runs on. */
+const baseURL =
+  process.env.BETTER_AUTH_URL ||
+  process.env.SERVER_HOST_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+    : "http://localhost:5000");
+
+/**
+ * Deployed frontend and API live on separate origins (vercel.app is on the
+ * Public Suffix List), so browsers treat API calls as cross-site. In
+ * production HTTPS, cookies must use SameSite=None + Secure (and Partitioned
+ * for browsers that block third-party cookies) so POST /auth/token and
+ * GET /api/auth/get-session actually receive the session cookie.
+ */
+const isProduction =
+  process.env.NODE_ENV === "production" ||
+  process.env.VERCEL === "1" ||
+  baseURL.startsWith("https://");
+
 const auth = betterAuth({
   // Base URL of the Express server BetterAuth runs on. The secret is read
   // from BETTER_AUTH_SECRET in the server-side .env (docs/08 §8).
-  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:5000",
+  baseURL,
 
-  // Only the frontend origin may talk to BetterAuth (docs/08 §9).
-  trustedOrigins: [FRONTEND_ORIGIN],
+  // Only the trusted frontend origins may talk to BetterAuth (docs/08 §9).
+  trustedOrigins: allowedOrigins,
+
+  advanced: {
+    useSecureCookies: isProduction,
+    defaultCookieAttributes: isProduction
+      ? {
+          sameSite: "none",
+          secure: true,
+          httpOnly: true,
+          path: "/",
+          partitioned: true,
+        }
+      : {
+          sameSite: "lax",
+          secure: false,
+          httpOnly: true,
+          path: "/",
+        },
+  },
 
   // Email + password authentication (docs/08 §1). BetterAuth hashes the
   // password (scrypt by default) and manages sessions in MongoDB.
