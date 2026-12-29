@@ -5,6 +5,7 @@ import { toNodeHandler } from 'better-auth/node';
 import auth from './modules/auth/auth.ts';
 import { authTokenRouter } from './modules/auth/auth-token.route.ts';
 import router from './routes/index.ts';
+import { connectToMongoDB } from './config/db.ts';
 import { errorHandler } from './middleware/error-handler.ts';
 
 const app: Express = express();
@@ -28,6 +29,15 @@ app.use(cors({
     allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
+// Ensure MongoDB finishes connecting before responding on Vercel cold starts;
+// otherwise BetterAuth's background index setup can get frozen mid-handshake
+// and close the MongoClient topology permanently.
+app.use(async (req, _res, next) => {
+    if (req.method === 'OPTIONS') return next();
+    await connectToMongoDB();
+    return next();
+});
+
 // BetterAuth built-in endpoints — register, login, logout, session (docs/08 §1).
 // Mounted on its own sub-path because the handler answers every request it gets.
 app.use('/api/auth', toNodeHandler(auth));
@@ -38,7 +48,7 @@ app.use('/auth', authTokenRouter);
 app.use('/api/v1', router)
 
 app.get('/', (req: Request, res: Response) => {
-  res.send('Welcome To KrishiHut!');
+    res.send('Welcome To KrishiHut!');
 });
 
 // Centralized error handler (must be after routes).
