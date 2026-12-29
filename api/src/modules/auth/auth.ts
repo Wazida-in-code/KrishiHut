@@ -29,12 +29,15 @@ const baseURL =
     ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
     : "http://localhost:5000");
 
+/** Google OAuth credentials (server-side only). */
+const googleClientId = process.env.BETTER_AUTH_GOOGLE_CLIENT?.trim() || "";
+const googleClientSecret = process.env.BETTER_AUTH_GOOGLE_SECRET?.trim() || "";
+
 /**
  * Deployed frontend and API live on separate origins (vercel.app is on the
  * Public Suffix List), so browsers treat API calls as cross-site. In
- * production HTTPS, cookies must use SameSite=None + Secure (and Partitioned
- * for browsers that block third-party cookies) so POST /auth/token and
- * GET /api/auth/get-session actually receive the session cookie.
+ * production HTTPS, cookies use SameSite=None + Secure (without Partitioned,
+ * which breaks top-level OAuth callback redirects between web and api origins).
  */
 const isProduction =
   process.env.NODE_ENV === "production" ||
@@ -49,6 +52,17 @@ const auth = betterAuth({
   // Only the trusted frontend origins may talk to BetterAuth (docs/08 §9).
   trustedOrigins: allowedOrigins,
 
+  ...(googleClientId && googleClientSecret
+    ? {
+        socialProviders: {
+          google: {
+            clientId: googleClientId,
+            clientSecret: googleClientSecret,
+          },
+        },
+      }
+    : {}),
+
   advanced: {
     useSecureCookies: isProduction,
     defaultCookieAttributes: isProduction
@@ -57,7 +71,6 @@ const auth = betterAuth({
           secure: true,
           httpOnly: true,
           path: "/",
-          partitioned: true,
         }
       : {
           sameSite: "lax",

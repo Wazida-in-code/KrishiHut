@@ -348,3 +348,45 @@ export async function login(input: LoginInput): Promise<LoginResult> {
     return unreachable();
   }
 }
+
+/**
+ * Starts Google OAuth sign-in via BetterAuth (`POST /api/auth/sign-in/social`).
+ * New Google accounts are created as Buyers (`role: "user"`) server-side.
+ * Redirects the browser to Google on success; returns a failure object otherwise.
+ */
+export async function loginWithGoogle(callbackPath = "/dashboard/user"): Promise<AuthFailure | null> {
+  try {
+    const origin = window.location.origin;
+    const safePath =
+      callbackPath.startsWith("/") && !callbackPath.startsWith("//")
+        ? callbackPath
+        : "/dashboard/user";
+
+    const response = await fetch(`${API_URL}/api/auth/sign-in/social`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({
+        provider: "google",
+        callbackURL: `${origin}${safePath}`,
+        errorCallbackURL: `${origin}/login?error=google`,
+      }),
+    });
+
+    const body = (await response.json().catch(() => null)) as {
+      code?: string;
+      message?: string;
+      url?: string;
+      redirect?: boolean;
+    } | null;
+
+    if (response.ok && typeof body?.url === "string" && body.url) {
+      window.location.href = body.url;
+      return null;
+    }
+
+    return toFailure(body, "Could not start Google sign-in. Please try again.");
+  } catch {
+    return unreachable();
+  }
+}
